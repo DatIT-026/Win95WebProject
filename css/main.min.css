@@ -3,7 +3,7 @@ html {
     height: 100%;
     margin: 0;
     padding: 0;
-    background-color: #146B3A;
+    background-color: #008081;
     -webkit-touch-callout: none;
     -webkit-user-select: none;
     -khtml-user-select: none;
@@ -87,14 +87,12 @@ fos-menu[name=Start] {
 }
 
 fos-menu[name="Start"]>div {
-    background: linear-gradient(to bottom, #d42424, #0f5217);
+    background: linear-gradient(to right, #000080, #1084d0);
     color: #ffffff;
     font-weight: bold;
     padding: 4px 8px;
     min-width: 150px;
     margin: -2px -2px 0 -2px;
-    text-align: center;
-    border-bottom: 1px solid #fff;
 }
 
 fos-menu[name="Start"] hr {
@@ -111,75 +109,7 @@ fos-icon {
     align-items: center;
     justify-content: center;
     border-radius: 0;
-    font-size: 2em;
-
-    overflow: visible !important;
-    contain: none !important;
-}
-
-fos-icon::after {
-    content: '';
-    position: absolute;
-    width: 40px;
-    height: 40px;
-    z-index: 100;
-    pointer-events: none;
-    background-size: contain;
-    background-repeat: no-repeat;
-
-    top: -15px;
-    left: -10px;
-
-    filter: drop-shadow(2px 2px 0px rgba(0, 0, 0, 0.5));
-}
-
-fos-icon:hover::after {
-    animation: wiggle 0.5s ease-in-out;
-}
-
-fos-icon[href="thispc"]::after {
-    background-image: url('https://cdn-icons-png.flaticon.com/512/3132/3132707.png');
-    width: 60px;
-    top: 35px;
-    left: 32px;
-}
-
-fos-icon[href="aboutme"]::after {
-    background-image: url('https://cdn-icons-png.flaticon.com/512/744/744546.png');
-    top: -14px;
-    left: 32px;
-    transform: rotate(25deg);
-}
-
-fos-icon[href="games"]::after {
-    background-image: url('https://cdn-icons-png.flaticon.com/512/3247/3247624.png');
-    width: 55px;
-    top: 35px;
-    left: 25px;
-}
-
-fos-icon[href="radio"]::after {
-    background-image: url('https://cdn-icons-png.flaticon.com/512/13114/13114593.png');
-    width: 400px;
-    height: 50px;
-    top: 52px;
-    left: 9px;
-    image-rendering: pixelated;
-}
-
-fos-icon[href="art3d"]::after {
-    background-image: url('https://cdn-icons-png.flaticon.com/512/9004/9004844.png ');
-    width: 45px;
-    top: -10px;
-    left: -10px;
-}
-
-fos-icon[href="browser"]::after {
-    background-image: url('https://cdn-icons-png.flaticon.com/512/2336/2336287.png');
-    transform: rotate(10deg);
-    top: 41px;
-    left: 55px;
-    image-rendering: pixelated;
+    font-size: 2em
 }
 
 #mainDesktop>fos-icon>img {
@@ -210,11 +140,10 @@ fos-window {
 }
 
 fos-window::part(top) {
-    background: linear-gradient(90deg, #0f5217 0%, #8a0e0e 100%);
+    background-color: #010081;
     color: #fff;
     font-weight: 700;
-    line-height: 1.2em;
-    text-shadow: 1px 1px 0 #000;
+    line-height: 1.2em
 }
 
 fos-window::part(buttons) {
@@ -237,11 +166,9 @@ fos-menu-item {
 }
 
 fos-menu-item:hover {
-    background: #0f5217;
+    background: #000080;
     color: #ffffff;
 }
-
-
 
 fos-menu-item>img {
     vertical-align: middle;
@@ -287,24 +214,6 @@ fos-menu::part(window) {
     max-height: 100%
 }
 
-.santy {
-    left: 0;
-    top: 0;
-    width: 1280px;
-    height: 720px;
-    max-width: 100%;
-    max-height: 100%
-}
-
-.secret_santa {
-    left: 0;
-    top: 0;
-    width: 500px;
-    height: 500px;
-    max-width: 100%;
-    max-height: 100%
-}
-
 #clock {
     position: absolute;
     right: 10px;
@@ -322,9 +231,9 @@ fos-menu::part(window) {
     top: 0;
     left: 0;
     background-image: url("../bg.png");
+    background-blend-mode: multiply;
     z-index: 9999;
     pointer-events: none;
-    opacity: 0.5;
 }
 
 .viewer>img {
@@ -345,7 +254,7 @@ fos-menu::part(window) {
 /* browser window */
 fos-window[name="browser"] {
     width: 750px;
-    height: 630px;
+    height: 550px;
     min-width: 320px;
     min-height: 400px;
 }
@@ -432,41 +341,24 @@ fos-window[name="browser"] {
 
 /* about me window */
 .w95-container {
-    padding: 20px;
+    padding: 10px;
+    background-color: #c0c0c0;
     font-family: 'MS Sans Serif', Arial, sans-serif;
     font-size: 13px;
     height: 100%;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    
-    background-color: #1b5e20;
-    background-image: 
-        linear-gradient(rgba(0,0,0,0.3), rgba(0,0,0,0.3)),
-        repeating-linear-gradient(
-            45deg,
-            transparent,
-            transparent 15px, 
-            rgba(139, 0, 0, 0.3) 15px,
-            rgba(139, 0, 0, 0.3) 25px
-        );
 }
 
 .w95-fieldset {
-    background-color: rgba(255, 255, 255, 0.9) !important;
-    border-width: 2px !important;
-    border-style: solid !important;
-    border-color: #0fb823 #b71c1c #b71c1c #0fb823 !important;
-    box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.5);
-    color: #000;
-    text-shadow: none;
-}
-
-.w95-fieldset > div[style*="border"] {
-    border-width: 2px !important;
-    border-style: solid !important;
-    border-color: #b71c1c #0fb823 #b71c1c #0fb823 !important;
-    background-color: #fff;
+    border: 1px solid #c0c0c0;
+    border-top-color: #ffffff;
+    border-left-color: #ffffff;
+    border-right-color: #808080;
+    border-bottom-color: #808080;
+    padding: 8px;
+    margin-bottom: 10px;
 }
 
 .w95-legend {
@@ -991,164 +883,5 @@ fos-window[name="imgviewer"] #content {
 
     fos-menu {
         bottom: 42px !important;
-    }
-}
-
-fos-icon img {
-    filter: drop-shadow(5px 5px 3px rgba(0, 0, 0, .5)) brightness(1.1);
-}
-
-/* --- CHRISTMAS SNOW EFFECT --- */
-.snow-container {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-    z-index: 1;
-    background-image:
-        radial-gradient(3px 3px at 20% 30%, #fff, transparent),
-        radial-gradient(3px 3px at 50% 80%, #fff, transparent),
-        radial-gradient(4px 4px at 90% 10%, #fff, transparent);
-    
-    background-size: 800px 800px;
-    
-    animation: snowfall 15s linear infinite;
-    opacity: 0.6;
-}
-
-@keyframes snowfall {
-    0% {
-        background-position: 0 0, 0 0, 0 0;
-    }
-
-    100% {
-        background-position: 50px 800px, -30px 800px, 20px 800px;
-    }
-}
-
-fos-window,
-fos-icon,
-fos-bar {
-    z-index: 10;
-}
-
-.w95-avatar-frame {
-    position: relative;
-    border: 4px solid transparent !important;
-    background: linear-gradient(#fff, #fff) padding-box,
-        repeating-linear-gradient(45deg, #ff0000 0, #ff0000 10px, #ffffff 10px, #ffffff 20px) border-box;
-    box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.3);
-}
-
-.w95-avatar-frame::after {
-    content: '❄️';
-    position: absolute;
-    bottom: -10px;
-    right: -10px;
-    font-size: 24px;
-    background: white;
-    border-radius: 50%;
-    width: 30px;
-    height: 30px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid #ccc;
-}
-
-.w95-legend {
-    background-color: #d32f2f !important;
-    color: #fff !important;
-    border: 2px outset #ffcccc !important; 
-    box-shadow: 2px 2px 0px #000 !important; 
-    font-family: 'MS Sans Serif', 'Segoe UI', sans-serif;
-    font-weight: bold;
-    padding: 2px 8px;
-    text-shadow: 1px 1px 0 #000;
-    margin-left: 10px;
-}
-
-ul.xmas-list {
-    list-style-image: none !important;
-}
-
-ul.xmas-list li::before {
-    content: '🎄';
-    margin-right: 8px;
-    margin-left: -20px;
-}
-
-.w95-button {
-    background: #d32f2f !important;
-    color: #fff !important;
-    border-top-color: #ffcdd2 !important;
-    border-left-color: #ffcdd2 !important;
-    border-right-color: #880e4f !important;
-    border-bottom-color: #880e4f !important;
-    font-weight: bold;
-    box-shadow: 1px 1px 0px #000;
-    transition: none !important; 
-    position: relative;
-}
-
-.w95-button:hover {
-    background: #2e7d32 !important;
-    transform: none !important; 
-}
-
-.w95-button:active {
-    border-top-color: #880e4f !important;
-    border-left-color: #880e4f !important;
-    border-right-color: #ffcdd2 !important;
-    border-bottom-color: #ffcdd2 !important;
-    transform: translate(1px, 1px) !important;
-    box-shadow: none !important;
-}
-
-.w95-fieldset a[href^="mailto"] {
-    color: #d32f2f !important;
-    font-weight: bold;
-    background-color: #fff;
-    padding: 2px 5px;
-    border-radius: 4px;
-}
-
-.pixel-lights {
-    position: absolute;
-    top: -6px;
-    left: 4px;
-    right: 4px;
-    height: 12px;
-    z-index: 20;
-    pointer-events: none;
-
-    background-image:
-        linear-gradient(to bottom, transparent 4px, #333 4px, #333 6px, transparent 6px),
-        linear-gradient(to right,
-            #ff0000 0%, #ff0000 50%,
-            #00ff00 50%, #00ff00 100%
-        );
-
-    background-size:
-        100% 100%,
-        30px 10px;
-    background-repeat: no-repeat, repeat-x;
-    background-position: 0 0, 0 1px;
-    animation: blink-pixel 1s steps(2) infinite;
-}
-
-@keyframes blink-pixel {
-    0% {
-        background-image:
-            linear-gradient(to bottom, transparent 4px, #333 4px, #333 6px, transparent 6px),
-            linear-gradient(to right, #ff0000 0%, #ff0000 50%, #00ff00 50%, #00ff00 100%);
-    }
-
-    50% {
-        background-image:
-            linear-gradient(to bottom, transparent 4px, #333 4px, #333 6px, transparent 6px),
-            linear-gradient(to right, #00ff00 0%, #00ff00 50%, #ff0000 50%, #ff0000 100%);
     }
 }
