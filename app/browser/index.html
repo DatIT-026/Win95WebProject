@@ -1,99 +1,117 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-
-<head>
-  <meta charset="UTF-8">
-  <meta http-equiv="X-UA-Compatible" content="IE=edge">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="stylesheet" href="./css/style.css">
-  <title>Google</title>
-</head>
-
-<body>
-  <div class="container">
-    <div class="main">
-      <div class="logo">
-        <img src="./img/google-logo.jpg" alt="logo">
-      </div>
-      <p>Search the web using Google!</p>
-      <input type="text" name="search-bar" size="40">
-      <section>
-        <br>
-        <input type="submit" value="Google Search" onclick="showNotification();">
-        <a href="https://datit-026.github.io/thu-khoa-ly-mobile-version/"><input type="submit"
-            value="I'm feeling lucky"></a>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Browser · Win95</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <script defer src="navigation.js"></script>
+    <script defer src="browser.js"></script>
+  </head>
+  <body>
+    <header>
+      <form id="browser-toolbar" aria-label="Navigation bar" autocomplete="off">
+        <button class="nav-btn" type="button" id="back" title="Back" aria-label="Back" disabled>
+          ◄
+        </button>
+        <button
+          class="nav-btn"
+          type="button"
+          id="forward"
+          title="Forward"
+          aria-label="Forward"
+          disabled
+        >
+          ►
+        </button>
+        <button class="nav-btn" type="button" id="reload" title="Reload" aria-label="Reload">
+          ↻
+        </button>
+        <button class="nav-btn" type="button" id="home" title="Home" aria-label="Home">🏠</button>
+        <div id="url-wrapper">
+          <span aria-hidden="true">🌎</span>
+          <input
+            id="url-input"
+            type="text"
+            maxlength="4096"
+            spellcheck="false"
+            autocapitalize="off"
+            aria-label="Address"
+            enterkeyhint="go"
+          />
+        </div>
+        <button class="go-btn">Go</button>
+      </form>
+      <p id="error" role="alert" hidden></p>
+    </header>
+    <main>
+      <section id="start" class="container">
+        <form class="main" id="search" role="search" autocomplete="off">
+          <div class="logo"><img src="img/google-logo.jpg" alt="Google" /></div>
+          <p><label for="terms">Search the web using Google!</label></p>
+          <input id="terms" type="text" size="40" maxlength="2048" />
+          <section>
+            <br />
+            <button>Google Search</button>
+            <a class="classic-btn" href="https://datit-026.github.io/thu-khoa-ly-mobile-version/"
+              >I'm feeling lucky</a
+            >
+          </section>
+        </form>
+        <div class="bottom">
+          <div class="box">
+            <p>Special Searches:</p>
+            <ul>
+              <li><a href="https://datit-026.github.io/fumo/">The Fumos</a></li>
+              <li><a href="https://oldlinux.org/">Linux</a></li>
+            </ul>
+          </div>
+          <div class="box">
+            <ul>
+              <li><a href="https://datit-026.github.io/Win95WebProject/README.md">Help</a></li>
+              <li><a href="https://dattos-archive.click/about/">About</a></li>
+              <li><a href="https://about.google/">Company</a></li>
+              <li>
+                <a
+                  href="https://datit-026.github.io/Win95WebProject/app/browser/img/google-logo.jpg"
+                  >Logos</a
+                >
+              </li>
+            </ul>
+          </div>
+          <div class="box">
+            <p>Get Updates:</p>
+            <ul>
+              <li>
+                <input
+                  type="text"
+                  placeholder="your e-mail"
+                  aria-label="Decorative e-mail field"
+                  disabled
+                />
+              </li>
+              <li>
+                <a
+                  class="classic-btn"
+                  title="Open the archive. No email is collected."
+                  href="https://datit-026.github.io/dattos-archive/"
+                  >Subscribe</a
+                >
+                <a href="https://datit-026.github.io/FaceRecognition-Project/">&nbsp; Archive</a>
+              </li>
+            </ul>
+          </div>
+        </div>
       </section>
-    </div>
-    <div class="bottom">
-      <div class="box">
-        <p>Special Searches:</p>
-        <ul>
-          <li><a href="https://datit-026.github.io/fumo/">The Fumos</a></li>
-          <li><a href="https://oldlinux.org/">Linux</a></li>
-        </ul>
-      </div>
-      <div class="box">
-        <ul>
-          <li><a href="https://datit-026.github.io/Win95WebProject/README.md">Help</a></li>
-          <li><a href="https://dattos-archive.click/about/">About</a></li>
-          <li><a href="#" onclick="showNotification();">Company</a></li>
-          <li><a href="https://datit-026.github.io/Win95WebProject/app/browser/img/google-logo.jpg">Logos</a></li>
-        </ul>
-      </div>
-      <div class="box">
-        <p>Get Updates:</p>
-        <ul>
-          <li><input type="text" placeholder="your e-mail"></li>
-          <li>
-            <a href="https://datit-026.github.io/dattos-archive/"><input type="submit" value="Subscribe"></a>
-            <a href="https://datit-026.github.io/FaceRecognition-Project/">&nbsp Archive</a>
-          </li>
-        </ul>
-      </div>
-    </div>
-    <p id="notification" class="hidden">Please update your browser to use this feature</p>
-  </div>
-
-  <script>
-    // Chuyển thành Arrow Function
-    const showNotification = () => {
-      const notification = document.getElementById('notification');
-      if (notification) {
-        notification.style.display = 'block';
-        setTimeout(() => notification.style.display = 'none', 2000);
-      }
-    };
-
-    window.onload = () => {
-      const notification = document.getElementById('notification');
-      if (notification) notification.style.display = 'none';
-    };
-
-    try {
-      const getParentInput = () => window.parent?.document?.getElementById('url-input');
-
-      const initInput = getParentInput();
-      if (initInput) initInput.value = "http://www.google.com/";
-
-      document.querySelectorAll('a').forEach(link => {
-        link.addEventListener('click', (e) => {
-          const targetUrl = e.currentTarget.href;
-          const parentInput = getParentInput();
-
-          if (parentInput) {
-            if (targetUrl.includes("thu-khoa-ly")) {
-              parentInput.value = "http://thu-khoa-ly/";
-            } else if (targetUrl && targetUrl !== "#" && !targetUrl.startsWith("javascript")) {
-              parentInput.value = targetUrl;
-            }
-          }
-        });
-      });
-
-    } catch (e) {
-      console.log("Cross-origin restriction or standalone mode");
-    }
-  </script>
-</body>
-
+      <div id="preview" hidden></div>
+      <section id="outside" hidden>
+        <h2 id="outside-title"></h2>
+        <p id="details"></p>
+      </section>
+    </main>
+    <footer hidden>
+      <span role="status" id="status">Home</span>
+      <a id="external" target="_blank" rel="noopener noreferrer" hidden>Open in new tab</a>
+    </footer>
+  </body>
 </html>

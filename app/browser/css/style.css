@@ -1,13 +1,91 @@
+#browser-toolbar {
+  flex: 0 0 auto;
+  background: linear-gradient(to bottom, #dae4f5 0%, #bed0ea 100%);
+  padding: 6px 8px;
+  border-bottom: 1px solid #999;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-family: 'Segoe UI', Tahoma, sans-serif;
+  flex-wrap: wrap;
+}
+
+#browser-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: none;
+  display: block;
+  background: white;
+}
+
+.nav-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  cursor: pointer;
+  font-size: 16px;
+  color: #333;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nav-btn:hover {
+  background: linear-gradient(to bottom, #fff, #e6e6e6);
+  border: 1px solid #999;
+}
+
+#url-wrapper {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  background: #fff;
+  border: 1px solid #7e9bbd;
+  border-radius: 3px;
+  padding: 2px 4px;
+  height: 30px;
+  min-width: 0;
+}
+
+#url-input {
+  border: none;
+  outline: none;
+  width: 100%;
+  font-family: 'Segoe UI', Tahoma, sans-serif;
+  font-size: 13px;
+  margin-left: 4px;
+}
+
+.go-btn {
+  margin-left: 4px;
+  background: linear-gradient(to bottom, #f5fcf0, #dcebc9);
+  border: 1px solid #94b168;
+  border-radius: 2px;
+  color: #4e7518;
+  font-weight: bold;
+  font-size: 11px;
+  padding: 0 8px;
+  height: 26px;
+  cursor: pointer;
+}
+
 *,
 *::before,
 *::after {
   box-sizing: border-box;
 }
 
-body, html {
+body,
+html {
   height: 100%;
   margin: 0;
   padding: 0;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 .container {
@@ -15,7 +93,7 @@ body, html {
   flex-direction: column;
   justify-content: flex-start;
   align-items: center;
-  min-height: 100vh;
+  min-height: 100%;
   padding: 20px;
   width: 100%;
   box-sizing: border-box;
@@ -37,12 +115,12 @@ body, html {
 }
 
 .box {
-  background-color: #7EE5DA;
-  width: 100%;          
-  max-width: 600px;     
+  background-color: #7ee5da;
+  width: 100%;
+  max-width: 600px;
   padding: 20px;
   margin: 10px;
-  box-shadow: 3px 3px 0px rgba(0,0,0,0.2); 
+  box-shadow: 3px 3px 0px rgba(0, 0, 0, 0.2);
 }
 
 ul {
@@ -63,56 +141,180 @@ a:hover {
   text-decoration: underline;
 }
 
-.hidden {
+[hidden] {
+  display: none !important;
+}
+body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background: white;
+}
+header,
+main {
+  min-width: 0;
+}
+main {
+  position: relative;
+  min-height: 0;
+  overflow: auto;
+}
+#url-wrapper span {
+  font-size: 12px;
+}
+#url-wrapper:focus-within {
+  outline: 1px solid navy;
+}
+#url-input {
+  min-width: 0;
+}
+#forward:disabled {
   display: none;
 }
-
-#notification {
-  position: absolute;
-  top: 90%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 300px;
-  padding: 10px;
-  background-color: #FF0000;
-  color: #FFFFFF;
-  text-align: center;
-  font-size: 16px;
-  z-index: 9999;
+.nav-btn:disabled {
+  cursor: default;
 }
-
-@media (max-width: 570px) {
-  .logo img {
-    width: 120px;
-  }
-
-  input[name="search-bar"] {
-    width: 90%;
-    font-size: 16px;
-  }
-
-  input[type="submit"], button {
-    width: 45%;
-    font-size: 16px;
-    margin: 5px 2.5%;
-  }
-
-  .bottom {
-    flex-direction: column;
-    align-items: stretch;
-    width: 100%;
-  }
-
-  .box {
-    width: 90%;
-    margin: 10px auto;
-    padding: 15px;
+#preview {
+  /* Track the space between toolbar and status even when either wraps. */
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+#preview[data-frame-fit] {
+  overscroll-behavior: contain;
+}
+/* Correct the slot only when the isolated frame probe found a mismatch.
+   CSS zoom also scales native scrollbars and changes the site's pixel ratio. */
+#preview[data-frame-fit] #browser-frame {
+  width: calc(100% * var(--frame-scale));
+  height: calc(100% * var(--frame-scale));
+}
+/* With no scrollbar gutter, keep FrameFix's touch target sizing. */
+#preview[data-frame-fit][data-overlay] #browser-frame {
+  width: 100%;
+  height: 100%;
+  transform-origin: 0 0;
+  transform: scale(var(--frame-scale));
+  zoom: calc(1 / var(--frame-scale));
+}
+#outside {
+  padding: 20px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+footer,
+#error {
+  font:
+    13px Arial,
+    sans-serif;
+  padding: 6px;
+}
+footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  justify-content: space-between;
+  background: silver;
+  border: 1px inset white;
+}
+#external {
+  color: navy;
+  text-decoration: underline;
+  font-weight: bold;
+}
+#error {
+  margin: 0;
+  background: #fff5c6;
+  color: maroon;
+}
+.main,
+.bottom,
+input {
+  max-width: 100%;
+  min-width: 0;
+}
+/* Keep the three original intrinsic column widths on desktop. */
+@media (min-width: 601px) {
+  .box input {
     max-width: none;
   }
-
-  #notification {
-    width: 90%;
-    font-size: 14px;
-    padding: 8px;
+}
+.classic-btn {
+  display: inline-block;
+  border: 1px solid #767676;
+  border-radius: 2px;
+  background: #efefef;
+  font:
+    13.333px Arial,
+    sans-serif;
+  padding: 2px 6px;
+}
+.classic-btn:hover {
+  background: #e5e5e5;
+  text-decoration: none;
+}
+#search button {
+  cursor: pointer;
+}
+.box input:disabled {
+  border-color: #767676;
+  background: white;
+  opacity: 1;
+}
+@media (max-width: 600px) {
+  #browser-toolbar {
+    gap: 3px;
+    padding: 5px;
+  }
+  .go-btn {
+    margin: 0;
+  }
+  .container {
+    padding: 10px;
+  }
+  .bottom {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.35fr;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .box {
+    margin: 0;
+    padding: 6px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .box ul,
+  .box p {
+    margin: 8px 0;
+  }
+  .box input {
+    width: 100%;
+  }
+  .classic-btn {
+    max-width: 100%;
+  }
+}
+@media (max-width: 360px) {
+  .bottom {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .box:last-child {
+    grid-column: span 2;
+  }
+}
+@media (any-pointer: coarse) {
+  button, a {
+    touch-action: manipulation;
+  }
+  .nav-btn {
+    position: relative;
+  }
+  .nav-btn::before {
+    content: '';
+    position: absolute;
+    inset: -5px -2px;
   }
 }

@@ -1,314 +1,245 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Ha Nguyen Tien Dat · Win95 Desktop 1.8</title>
+    <meta
+      name="description"
+      content="Explore Ha Nguyen Tien Dat’s interactive desktop portfolio, radio, browser and games."
+    />
+    <meta property="og:url" content="https://datit-026.github.io/Win95WebProject/" />
+    <meta property="og:title" content="Win95 · Interactive Desktop Portfolio" />
+    <link rel="icon" href="favicon.png" />
+    <link rel="stylesheet" href="css/desktop.css" />
+    <script defer src="js/geometry.js"></script>
+    <script defer src="js/vendor/fos.js"></script>
+    <script defer src="js/apps.js"></script>
+    <script defer src="js/album.js"></script>
+    <script defer src="js/context-menu.js"></script>
+    <script defer src="js/main.js"></script>
+  </head>
+  <body>
+    <noscript>This desktop needs JavaScript. Please enable it to open applications.</noscript>
+    <fos-desktop id="mainDesktop" tabindex="-1" icons-locked aria-label="Desktop">
+      <fos-bar>
+        <fos-menu name="Start">
+          <span class="start-label"><img src="favicon.png" alt="" />Start</span>
+          <div class="menu-list"><strong>Menu (1.8)</strong></div>
+        </fos-menu>
+        <div id="tasks" role="group" aria-label="Open windows"></div>
+        <div id="switcher" hidden>
+          <button
+            id="all-tasks"
+            title="All windows"
+            aria-expanded="false"
+            aria-controls="window-list"
+          ></button>
+          <div id="window-list" hidden>
+            <strong>Open windows</strong>
+            <div id="window-options"></div>
+            <button id="arrange">Arrange windows</button>
+            <button id="minimize-all">Minimize all</button>
+          </div>
+        </div>
+        <time id="clock"></time>
+      </fos-bar>
 
-<head>
-    <title> Windows 95 - Version 1.7.2.0 </title>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta property="og:url" content="https://datit-026.github.io/DatIT/" />
-    <meta property="og:type" content="article" />
-    <meta property="og:title" content="DatIT" />
-    <meta property="og:author" content="DatIT" />
-    <meta property="og:description" content="Personal website" />
-    <meta property="og:image:width" content="1280" />
-    <meta property="og:image:height" content="640" />
-    <link rel="icon" href="favicon.png" sizes="256x256" />
-    <link rel="preload" as="image" href="bg.png">
-    <link rel="stylesheet" type="text/css" href="css/main.min.css" />
-    <script src="js/fos.min.js"></script>
-</head>
-
-<body>
-    <fos-desktop id="mainDesktop">
-        <fos-bar>
-            <fos-menu name="Start">
-                <div style="min-width: 150px">Menu (1.7.2.0)</div>
-                <hr>
-                <fos-menu-item href="thispc"><img src="img/thispc.png">PC Care</fos-menu-item>
-                <fos-menu-item href="aboutme"><img src="img/artage-io-48161_1588129131.png">About</fos-menu-item>
-                <fos-menu-item href="games"><img src="img/artage-io-48167_1588399863.png">Games</fos-menu-item>
-                <fos-menu-item href="radio"><img src="img/artage-io-48153_1588474190.png">Radio</fos-menu-item>
-            </fos-menu>
-            <div id="clock"></div>
-        </fos-bar>
-        <fos-icon href="thispc" name="PC Care">
-            <img src="img/thispc.png" alt="PC Care" title="PC Care">
-        </fos-icon>
-        <fos-icon href="aboutme" name="About">
-            <img src="img/artage-io-48161_1588129131.png" alt="About Me" title="About Me">
-        </fos-icon>
-        <fos-icon href="games" name="Games">
-            <img src="img/artage-io-48167_1588399863.png" alt="Games" title="Games">
-        </fos-icon>
-        <fos-icon href="radio" name="Radio">
-            <img src="img/artage-io-48153_1588474190.png" alt="Radio" title="Radio">
-        </fos-icon>
-        <fos-icon href="art3d" name="Images">
-            <img src="img/artage-io-48145_1588129590.png" alt="3D Art" title="3D Art">
-        </fos-icon>
-        <fos-icon href="browser" name="Browser">
-            <img src="img/browser.png" alt="Browser" title="Browser">
-        </fos-icon>
-
-        <fos-window name="thispc" title="PC Care" style="width: 375px; height: 275px;">
-            <iframe src="app/loadingAV/AV.htm"
-                style="width: 100%; height: 100%; border: none; display: block;"></iframe>
-        </fos-window>
-
-        <fos-window name="browser" title="Browser">
-            <div class="browser-layout">
-                <div id="browser-toolbar">
-                    <button class="nav-btn" onclick="goBack()" title="Back">◄</button>
-                    <button class="nav-btn" onclick="reloadPage()" title="Reload">↻</button>
-                    <button class="nav-btn" onclick="goHome()" title="Home">🏠</button>
-
-                    <div id="url-wrapper">
-                        <span style="color: #888; font-size: 12px;">🌎</span>
-                        <input type="text" id="url-input" value="https://google.com"
-                            onkeypress="if(event.key==='Enter') navigateToUrl()">
-                    </div>
-
-                    <button class="go-btn" onclick="navigateToUrl()">Go</button>
-                </div>
-
-                <iframe id="browser-frame" frameborder="0" src="app/browser/index.html" allowfullscreen="yes"></iframe>
+      <fos-window
+        name="thispc"
+        fixed-size
+        data-caption="PC Care"
+        data-src="app/loadingAV/AV.htm"
+      ></fos-window>
+      <fos-window
+        name="browser"
+        data-caption="Browser"
+        data-src="app/browser/index.html"
+      ></fos-window>
+      <fos-window name="radio" data-caption="Radio" data-src="app/radio/index.html"></fos-window>
+      <fos-window name="aboutme" fixed-size data-caption="About Me">
+        <div class="profile">
+          <div class="identity">
+            <div class="w95-avatar-frame">
+              <img alt="Ha Nguyen Tien Dat" loading="lazy" src="img/young-me.jpg" />
             </div>
-        </fos-window>
 
-        <script>
-            const goBack = () => {
-                try {
-                    const frame = document.getElementById('browser-frame');
-                    if (frame.contentWindow.history.length > 1) {
-                        frame.contentWindow.history.back();
-                    } else {
-                        frame.src = 'app/browser/index.html';
-                    }
-                } catch (e) {
-                    document.getElementById('browser-frame').src = 'app/browser/index.html';
-                }
-            };
+            <fieldset class="w95-fieldset">
+              <legend class="w95-legend">User Profile</legend>
+              <div class="username">
+                <img alt="" loading="lazy" src="img/profile/user_computer-0.png" />
+                <h3>Ha Nguyen Tien Dat</h3>
+              </div>
+              <hr />
+              <ul>
+                <li>
+                  <img class="check" alt="" loading="lazy" src="img/profile/check-0.png" />FPT
+                  University (2025)
+                </li>
+                <li>
+                  <img class="check" alt="" loading="lazy" src="img/profile/check-0.png" />Tran Bien
+                  High School (2021- 2024)
+                </li>
+              </ul>
+            </fieldset>
+          </div>
 
-            const reloadPage = () => {
-                try {
-                    const frame = document.getElementById('browser-frame');
-                    const currentSrc = frame.src;
-                    frame.src = 'about:blank';
-                    setTimeout(() => { frame.src = currentSrc; }, 10);
-                } catch (e) {
-                    const frame = document.getElementById('browser-frame');
-                    frame.src = frame.src;
-                }
-            };
+          <fieldset class="w95-fieldset">
+            <legend class="w95-legend">Contact &amp; Social</legend>
 
-            const goHome = () => {
-                document.getElementById('browser-frame').src = 'app/browser/index.html';
-            };
+            <div class="w95-btn-group">
+              <a
+                href="https://github.com/DatIT-026"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="w95-button"
+              >
+                <img
+                  alt=""
+                  loading="lazy"
+                  src="img/profile/directory_open_file_mydocs_small-0.png"
+                />
+                GitHub Repo
+              </a>
 
-            const navigateToUrl = () => {
-                const urlInput = document.getElementById('url-input');
-                const frame = document.getElementById('browser-frame');
-                let url = urlInput.value.trim();
+              <a
+                href="https://www.youtube.com/@fadeboymc"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="w95-button"
+              >
+                <img alt="" loading="lazy" src="img/profile/cd_audio_cd-0.png" />
+                YouTube Channel
+              </a>
 
-                if (!url) { alert('Please enter a URL'); return; }
+              <a
+                href="https://www.facebook.com/hanguyentiendat2006"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="w95-button"
+              >
+                <img alt="" loading="lazy" src="img/profile/msagent-1.png" />
+                Facebook
+              </a>
 
-                if (!url.startsWith('http://') && !url.startsWith('https://') && !url.startsWith('app/')) {
-                    frame.src = url.startsWith('//') ? 'https:' + url : 'https://' + url;
-                    return;
-                }
-                frame.src = url;
-            };
-
-            document.addEventListener('DOMContentLoaded', () => {
-                const urlInput = document.getElementById('url-input');
-                if (document.getElementById('browser-frame') && urlInput) {
-                    urlInput.value = 'http://www.google.com/';
-                    urlInput.addEventListener('keypress', (e) => {
-                        if (e.key === 'Enter') navigateToUrl();
-                    });
-                }
-            });
-        </script>
-
-        <fos-window name="aboutme" title="About Me">
-            <div class="w95-container">
-                <div style="display: flex; margin-bottom: 10px;">
-                    <div class="w95-avatar-frame">
-                        <img src="img/young-me.jpg" style="width: 100%; height: 100%; object-fit: cover;" />
-                    </div>
-
-                    <fieldset class="w95-fieldset" style="flex-grow: 1; margin: 0;">
-                        <legend class="w95-legend">User Profile</legend>
-                        <div style="display: flex; align-items: center; margin-bottom: 5px;">
-                            <img src="https://win98icons.alexmeub.com/icons/png/user_computer-0.png"
-                                style="width: 32px; margin-right: 10px;">
-                            <h3 style="margin: 0;">Ha Nguyen Tien Dat</h3>
-                        </div>
-                        <hr
-                            style="border: 0; border-bottom: 1px solid #808080; border-top: 1px solid white; margin: 5px 0;">
-                        <ul
-                            style="padding-left: 20px; margin: 5px 0; list-style-image: url('https://win98icons.alexmeub.com/icons/png/check-0.png');">
-                            <li style="margin-bottom: 4px;">FPT University (2025)</li>
-                            <li>Tran Bien High School (2021- 2024)</li>
-                        </ul>
-                    </fieldset>
-                </div>
-
-                <fieldset class="w95-fieldset">
-                    <legend class="w95-legend">Contact & Social</legend>
-
-                    <div class="w95-btn-group">
-                        <a href="https://github.com/DatIT-026" target="_blank" class="w95-button">
-                            <img src="https://win98icons.alexmeub.com/icons/png/directory_open_file_mydocs_small-0.png"
-                                alt="icon">
-                            GitHub Repo
-                        </a>
-
-                        <a href="https://www.youtube.com/@fadeboymc" target="_blank" class="w95-button">
-                            <img src="https://win98icons.alexmeub.com/icons/png/cd_audio_cd-0.png" alt="icon">
-                            YouTube Channel
-                        </a>
-
-                        <a href="https://www.facebook.com/hanguyentiendat2006" target="_blank" class="w95-button">
-                            <img src="https://win98icons.alexmeub.com/icons/png/msagent-1.png" alt="icon">
-                            Facebook
-                        </a>
-
-                        <a href="https://dattos-archive.click/" target="_blank" class="w95-button">
-                            <img src="https://win98icons.alexmeub.com/icons/png/world-0.png" alt="icon">
-                            My Website
-                        </a>
-                    </div>
-
-                    <div
-                        style="margin-top: 10px; display: flex; align-items: center; justify-content: center; background: white; border: 2px solid; border-color: #808080 #ffffff #ffffff #808080; padding: 5px;">
-                        <img src="https://win98icons.alexmeub.com/icons/png/envelope_closed-0.png"
-                            style="width: 16px; margin-right: 5px;">
-                        <a href="mailto:tiendatha2006@gmail.com"
-                            style="color: blue; text-decoration: underline; font-size: 12px;">
-                            tiendatha2006@gmail.com
-                        </a>
-                    </div>
-                </fieldset>
+              <a
+                href="https://dattos-archive.click/"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="w95-button"
+              >
+                <img alt="" loading="lazy" src="img/profile/world-0.png" />
+                My Website
+              </a>
             </div>
-        </fos-window>
-        <fos-window name="games" title="Games" style="width: 370px; height: 280px;">
-            <fos-desktop id="gamesIcons">
-                <fos-icon href="cmiyc" name="CMIYC" fixed="true">
-                    <img src="img/cmiyc.png" alt="cmiyc" title="CMIYC">
-                </fos-icon>
-                <fos-icon href="genius" name="Genius" fixed="true">
-                    <img src="img/genius.png" alt="Genius" title="Genius">
-                </fos-icon>
-                <fos-icon href="invaderz" name="InvaderZ" fixed="true">
-                    <img src="img/invaderz.png" alt="InvaderZ" title="InvaderZ">
-                </fos-icon>
-                <fos-icon href="scramble" name="Scramble" fixed="tru">
-                    <img src="img/scramble.png" alt="Scramble" title="Scramble">
-                </fos-icon>
-            </fos-desktop>
-        </fos-window>
 
-        <fos-window name="cmiyc" title="Catch Me If You Can" class="zero">
-            <div class="game-placeholder" data-src="https://itch.io/embed-upload/13834598">
-                <p>Click to load game</p>
-                <button onclick="loadGame(this, 'cmiyc')">Load Game</button>
+            <div class="email">
+              <img alt="" loading="lazy" src="img/profile/envelope_closed-0.png" />
+              <a href="mailto:tiendatha2006@gmail.com"> tiendatha2006@gmail.com </a>
             </div>
-        </fos-window>
-        <fos-window name="genius" title="Genius" class="zero">
-            <div class="game-placeholder" data-src="https://itch.io/embed-upload/2136280?color=ffffff">
-                <p>Click to load game</p>
-                <button onclick="loadGame(this, 'genius')">Load Game</button>
-            </div>
-        </fos-window>
-        <fos-window name="invaderz" title="InvaderZ" class="invaderz">
-            <div class="game-placeholder" data-src="https://itch.io/embed-upload/2296430?color=ffffff">
-                <p>Click to load game</p>
-                <button onclick="loadGame(this, 'invaderz')">Load Game</button>
-            </div>
-        </fos-window>
-        <fos-window name="scramble" title="Scramble" class="zero">
-            <div class="game-placeholder" data-src="https://itch.io/embed-upload/2962414?color=ffffff">
-                <p>Click to load game</p>
-                <button onclick="loadGame(this, 'scramble')">Load Game</button>
-            </div>
-        </fos-window>
-
-        <script>
-            function loadGame(button, gameName) {
-                const placeholder = button.parentElement;
-                const src = placeholder.getAttribute('data-src');
-                const iframe = document.createElement('iframe');
-                iframe.frameBorder = '0';
-                iframe.src = src;
-                iframe.allowFullscreen = true;
-                iframe.width = '99%';
-                iframe.height = '99%';
-                placeholder.parentElement.replaceChild(iframe, placeholder);
-            }
-
-            document.addEventListener('DOMContentLoaded', function () {
-                const gameWindows = ['cmiyc', 'genius', 'invaderz', 'scramble'];
-                gameWindows.forEach(gameName => {
-                    const gameWindow = document.querySelector(`fos-window[name="${gameName}"]`);
-                    if (gameWindow) {
-                        const originalClose = gameWindow.close;
-                        gameWindow.close = function () {
-                            const iframe = this.querySelector('iframe');
-                            if (iframe) {
-                                const placeholder = document.createElement('div');
-                                placeholder.className = 'game-placeholder';
-                                placeholder.setAttribute('data-src', iframe.src);
-                                placeholder.innerHTML = `<p>Click to load game</p><button onclick="loadGame(this, '${gameName}')">Load Game</button>`;
-                                iframe.parentElement.replaceChild(placeholder, iframe);
-                            }
-                            originalClose.call(this);
-                        };
-                    }
-                });
-            });
-        </script>
-
-        <fos-window name="radio" title="Radio" class="zero">
-            <iframe frameborder="0" src="app/radio/index.html" allowfullscreen="yes" width="100%"
-                height="100%"></iframe>
-        </fos-window>
-
-        <fos-window name="art3d" title="My Album" style="width: 550px; height: 450px;">
-            <div class="folder-menubar">
-                <span><u>F</u>ile</span>
-                <span><u>E</u>dit</span>
-                <span><u>V</u>iew</span>
-                <span><u>H</u>elp</span>
-            </div>
-            <fos-desktop id="art3dicons" style="background-color: white; border-top: 2px solid #808080;">
-            </fos-desktop>
-            <div class="folder-statusbar">Loading...</div>
-        </fos-window>
-
-        <fos-window name="imgviewer" title="Image Viewer" style="width: 650px; height: 550px;">
-            <div class="viewer-container">
-                <div class="viewer-toolbar">
-                    <button onclick="changeImage(-1)" title="Previous Image (Left Arrow)" accesskey="p">
-                        <b>&lt; Prev</b>
-                    </button>
-                    <span id="img-counter">0/0</span>
-                    <button onclick="changeImage(1)" title="Next Image (Right Arrow)" accesskey="n">
-                        <b>Next &gt;</b>
-                    </button>
-                </div>
-                <div class="viewer-content">
-                    <img id="main-display-img" src="" alt="Image Viewer">
-                </div>
-                <div class="viewer-statusbar">
-                    <span>Press ← → to navigate | ESC to close</span>
-                </div>
-            </div>
-        </fos-window>
+          </fieldset>
+        </div>
+      </fos-window>
+      <fos-window name="games" data-caption="Games">
+        <fos-desktop id="gamesIcons" aria-label="Games"></fos-desktop>
+      </fos-window>
+      <fos-window name="art3d" data-caption="My Album">
+        <div class="column">
+          <nav class="folder-menubar" aria-label="Album actions">
+            <details name="album-menu">
+              <summary><u>F</u>ile</summary>
+              <div class="dropdown">
+                <a id="download-photo" download>Save original as…</a>
+                <button id="photo-properties">Properties</button>
+                <hr />
+                <button id="restore-wallpaper" disabled>Restore wallpaper</button>
+                <hr />
+                <button id="close-album">Close album</button>
+              </div>
+            </details>
+            <details name="album-menu">
+              <summary><u>E</u>dit</summary>
+              <div class="dropdown">
+                <button id="rotate-left">Rotate left</button>
+                <button id="rotate-right">Rotate right</button>
+                <button id="reset-rotation" disabled>Reset rotation</button>
+                <hr />
+                <button id="copy-name">Copy file name</button>
+                <button id="select-next">Select next image</button>
+              </div>
+            </details>
+            <details name="album-menu">
+              <summary><u>V</u>iew</summary>
+              <div class="dropdown">
+                <button id="thumb-mode" aria-pressed="true">Thumbnails</button>
+                <button id="list-mode" aria-pressed="false">List</button>
+                <hr />
+                <button id="slideshow">Slide show</button>
+              </div>
+            </details>
+            <details name="album-menu">
+              <summary><u>H</u>elp</summary>
+              <div class="dropdown">
+                <button id="album-help">Using My Album</button>
+                <button id="album-keys">Keyboard shortcuts</button>
+              </div>
+            </details>
+          </nav>
+          <aside id="album-info" hidden>
+            <section id="album-guide">
+              <strong>Using My Album</strong>
+              <p>
+                Click or tap a photo to open it. Right-click or hold a photo and choose
+                Set as wallpaper to use that image on the desktop.
+              </p>
+              <p>
+                Use File to check dimensions, save the original JPEG or restore the wallpaper.
+                Edit rotates the preview for this session.
+              </p>
+              <p>
+                Swipe left or right in Image Viewer to change photos. View starts a slide show.
+                Tap to pause or resume. Switching windows pauses the timer. Close the viewer to stop.
+              </p>
+            </section>
+            <section id="album-shortcuts" hidden>
+              <strong>Keyboard shortcuts</strong>
+              <p>
+                Alt + F, E, V or H opens a menu. Use the arrow keys and Enter to choose a command.
+                F1 opens the guide.
+              </p>
+              <p>Use the arrow keys to select a photo. Enter opens it. S starts a slide show.</p>
+              <p>
+                In the viewer, use ← and → to browse. R rotates right and Shift + R rotates left.
+                Space pauses or resumes a slide show. Esc returns to the album.
+              </p>
+            </section>
+            <section id="album-properties" hidden>
+              <strong>Image properties</strong>
+              <p id="property-name"></p>
+              <p id="property-size" role="status"></p>
+            </section>
+            <button id="dismiss-help">OK</button>
+          </aside>
+          <label id="manual-copy" hidden
+            >Press Ctrl+C or Copy <input readonly aria-label="File name to copy"
+          /></label>
+          <div id="art3dicons" aria-label="Images"></div>
+          <div class="status" id="album-status" role="status"></div>
+        </div>
+      </fos-window>
+      <fos-window name="imgviewer" data-caption="Image Viewer">
+        <div class="column">
+          <div class="viewer-toolbar">
+            <button id="previous">&lt; Prev</button>
+            <output id="img-counter"></output>
+            <button id="next">Next &gt;</button>
+          </div>
+          <div class="image-area"><img id="main-display-img" alt="" /></div>
+          <div class="status" id="image-status" role="status"></div>
+        </div>
+      </fos-window>
     </fos-desktop>
-    <script src="js/main.js"></script>
-    <div id="fgbg"></div>
-</body>
-
+    <div id="context-actions" role="menu" aria-label="Quick actions" hidden></div>
+    <div id="fgbg" aria-hidden="true"></div>
+  </body>
 </html>

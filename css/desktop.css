@@ -1,0 +1,1094 @@
+:root {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  --bar: calc(40px + env(safe-area-inset-bottom, 0px));
+  --surface: #c0c0c0;
+  --navy: #000080;
+  --raised: inset -1px -1px #111, inset 1px 1px white, inset -2px -2px gray, inset 2px 2px #dfdfdf;
+  --sunken: inset 1px 1px #111, inset -1px -1px white, inset 2px 2px gray, inset -2px -2px #dfdfdf;
+  font:
+    14px Helvetica,
+    Arial,
+    sans-serif;
+  color: black;
+  background: #008081;
+  user-select: none;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  overflow: hidden;
+}
+button,
+.start-label,
+fos-window::part(buttons) {
+  background: var(--surface);
+  box-shadow: var(--raised);
+  border: 0;
+  font: inherit;
+  color: black;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+button:active,
+fos-menu[visible] .start-label {
+  box-shadow: var(--sunken);
+}
+:focus-visible {
+  outline: 1px dotted currentColor;
+  outline-offset: -4px;
+}
+#mainDesktop {
+  outline: none;
+  background: center / cover no-repeat;
+  position: relative;
+  display: block;
+  width: 100%;
+  height: calc(100dvh - var(--bar));
+}
+fos-icon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 82px;
+  height: 96px;
+  padding: 5px 0;
+  font-size: 16px;
+  line-height: 18px;
+  cursor: default;
+  touch-action: manipulation;
+}
+fos-icon img {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+#mainDesktop > fos-icon {
+  position: absolute;
+  color: white;
+}
+@media (min-width: 651px) and (min-height: 421px) {
+  #mainDesktop > fos-icon {
+    width: 80px;
+    height: 102px;
+    padding: 8px 0 0;
+    gap: 12px;
+    font: 16px/16px Verdana;
+    display: grid;
+    grid-template-rows: 64px 16px;
+    justify-items: center;
+  }
+  #mainDesktop > fos-icon img {
+    height: auto;
+  }
+}
+#mainDesktop > fos-icon:is(:focus, :hover) {
+  background: #00008088;
+  outline: 1px dotted white;
+  outline-offset: -2px;
+}
+#mainDesktop > fos-icon img {
+  filter: drop-shadow(5px 5px 3px #0008);
+}
+fos-icon:focus-visible {
+  background: #00008055;
+  outline: 1px dotted white;
+}
+
+/* The desktop stops above the taskbar, including while a window is maximized. */
+fos-bar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 1000;
+  height: var(--bar);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 10px env(safe-area-inset-bottom, 0px);
+  font-size: 16px;
+  background: var(--surface);
+  box-shadow: var(--raised);
+}
+.start-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font:
+    16px/30px Helvetica,
+    Arial,
+    sans-serif;
+  height: 32px;
+  width: 72px;
+  padding: 0 7px 0 5px;
+  border: 1px solid black;
+}
+.start-label img {
+  width: 21px;
+  image-rendering: pixelated;
+}
+.menu-list {
+  display: none;
+  position: absolute;
+  bottom: 100%;
+  left: 10px;
+  padding: 3px;
+  background: var(--surface);
+  min-width: 190px;
+  max-height: calc(100dvh - var(--bar));
+  overflow: auto;
+  box-shadow:
+    var(--raised),
+    2px 2px 0 #0005;
+}
+.menu-list strong {
+  display: block;
+  background: linear-gradient(to right, #000080, #1084d0);
+  color: white;
+  padding: 4px 8px;
+}
+fos-menu[visible] .menu-list {
+  display: block;
+}
+fos-menu-item {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+fos-menu-item img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+}
+fos-menu-item:hover,
+fos-menu-item:focus {
+  background: var(--navy);
+  color: white;
+}
+#tasks {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 4px;
+  overflow: auto;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pinch-zoom;
+  scrollbar-width: none;
+}
+#tasks button {
+  flex: 0 1 155px;
+  min-width: 82px;
+  text-align: left;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 13px;
+}
+#tasks button[aria-pressed='true'] {
+  font-weight: bold;
+  background: #ddd;
+  box-shadow: var(--sunken);
+}
+#clock {
+  display: block;
+  text-align: center;
+  flex: none;
+  width: 62px;
+  border: 1px solid black;
+  line-height: 30px;
+  box-shadow: var(--sunken);
+  font-size: 16px;
+}
+
+/* Window chrome */
+fos-window {
+  display: none;
+  position: absolute;
+  width: 644px;
+  height: 484px;
+  max-width: 100%;
+  max-height: 100%;
+  top: 12%;
+  left: 18%;
+  border: 2px solid silver;
+  background: var(--surface);
+  box-shadow: 5px 5px 5px black;
+  outline: none;
+}
+fos-window[open]:not([minimized]) {
+  display: block;
+}
+fos-window::part(top) {
+  background: #010081;
+  color: white;
+  font:
+    bold 16px/1.2 Helvetica,
+    Arial,
+    sans-serif;
+}
+fos-window::part(buttons) {
+  padding: 0;
+  font:
+    bold 14px Arial,
+    sans-serif;
+  box-shadow:
+    inset -1px -1px gray,
+    inset 1px 1px white;
+}
+fos-window::part(buttons):active {
+  box-shadow: var(--sunken);
+}
+fos-window[name='thispc'] {
+  width: 379px;
+  height: 279px;
+}
+fos-window[name='games'] {
+  width: 374px;
+  height: 284px;
+  left: 12%;
+  top: 22%;
+}
+fos-window[name='browser'] {
+  width: 754px;
+  height: 554px;
+  left: 15%;
+  top: 10%;
+}
+fos-window[name='aboutme'] {
+  container-type: inline-size;
+  width: 409px;
+  height: 379px;
+}
+fos-window[name='art3d'] {
+  width: 554px;
+  height: 454px;
+}
+fos-window[name='imgviewer'] {
+  width: 654px;
+  height: 554px;
+  left: 24%;
+  top: 16%;
+}
+fos-window[name='invaderz'] {
+  width: 404px;
+  height: 524px;
+}
+fos-window[name='radio'] {
+  left: 28%;
+  top: 23%;
+}
+fos-window[maximized] {
+  left: 0 !important;
+  top: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  box-shadow: var(--raised);
+}
+iframe {
+  display: block;
+  border: 0;
+  width: 100%;
+  height: 100%;
+}
+/* In affected device emulation, the compositor also clips remote surfaces
+   against the layout viewport. Keep the desktop on the visible viewport. */
+:root[data-frame-fit] {
+  overflow: clip;
+}
+:root[data-frame-fit] body {
+  height: 100dvh;
+  overscroll-behavior: contain;
+}
+:root[data-frame-fit] body::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: calc(100vw * var(--frame-scale));
+  height: 1px;
+  visibility: hidden;
+  pointer-events: none;
+}
+:root[data-frame-fit] fos-bar {
+  position: absolute;
+  top: 100%;
+  bottom: auto;
+}
+/* An enlarged frame must not overlap a higher hit-test layer. Keep menus above it. */
+:root[data-frame-fit] fos-bar:not(:has(fos-menu[visible], #window-list:not([hidden]))) {
+  z-index: 1;
+}
+:root[data-frame-fit] .game {
+  --frame-overscroll: contain;
+}
+:root[data-frame-fit] .game > iframe {
+  transform-origin: 0 0;
+  transform: scale(var(--frame-scale));
+  zoom: calc(1 / var(--frame-scale));
+}
+.column {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.status {
+  padding: 5px 9px;
+  font-size: 12px;
+  border: 1px inset #ddd;
+}
+
+/* Applications */
+#gamesIcons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-content: start;
+  min-height: 100%;
+  background: white;
+}
+#gamesIcons fos-icon {
+  font: 16px/16px Verdana;
+  width: 80px;
+  height: 102px;
+  padding: 8px 0 0;
+  gap: 12px;
+}
+#gamesIcons fos-icon:is(:focus, :hover) {
+  background: var(--navy);
+  color: white;
+}
+.game-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-height: 100px;
+  background-color: #c0c0c0;
+  border: 2px inset #c0c0c0;
+  text-align: center;
+  font-family: 'MS Sans Serif', sans-serif;
+  font-size: 13px;
+  box-sizing: border-box;
+}
+
+.game-placeholder p {
+  margin: 0 0 15px 0;
+  color: #000;
+  font-weight: normal;
+}
+
+.game-placeholder button {
+  padding: 8px 16px;
+  background-color: #c0c0c0;
+  color: #000;
+  border: 2px outset #c0c0c0;
+  box-shadow: none;
+  font-family: 'MS Sans Serif', sans-serif;
+  font-size: 13px;
+  cursor: pointer;
+  min-width: 75px;
+}
+
+.game-placeholder button:hover {
+  background-color: #d0d0d0;
+}
+
+.game-placeholder button:active {
+  border: 2px inset #c0c0c0;
+  background-color: #a0a0a0;
+}
+
+/* about me window */
+.profile {
+  padding: 10px;
+  background-color: #c0c0c0;
+  font-family: 'MS Sans Serif', Arial, sans-serif;
+  font-size: 13px;
+  -webkit-user-select: none;
+  user-select: none;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.profile > .w95-fieldset:last-child {
+  margin-bottom: 0;
+}
+
+.w95-fieldset {
+  border: 1px solid #c0c0c0;
+  border-top-color: #ffffff;
+  border-left-color: #ffffff;
+  border-right-color: #808080;
+  border-bottom-color: #808080;
+  padding: 8px;
+  margin-bottom: 10px;
+}
+
+.w95-legend {
+  margin-left: 5px;
+  padding: 0 4px;
+  color: #000;
+}
+
+.w95-btn-group {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.w95-button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  text-decoration: none;
+  color: black;
+  background: #c0c0c0;
+  border-top: 2px solid #ffffff;
+  border-left: 2px solid #ffffff;
+  border-right: 2px solid #000000;
+  border-bottom: 2px solid #000000;
+  padding: 4px 8px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.w95-button:active {
+  border-top: 2px solid #000000;
+  border-left: 2px solid #000000;
+  border-right: 2px solid #ffffff;
+  border-bottom: 2px solid #ffffff;
+  transform: translate(1px, 1px);
+}
+
+.w95-button img {
+  margin-right: 8px;
+  width: 16px;
+  height: 16px;
+}
+
+.w95-avatar-frame {
+  border: 2px solid;
+  border-color: #808080 #ffffff #ffffff #808080;
+  background: white;
+  box-sizing: content-box;
+  width: 120px;
+  height: 160px;
+  margin-right: 15px;
+  flex-shrink: 0;
+}
+
+#gamesIcons fos-icon img {
+  width: 51.2px;
+  height: 64px;
+  flex-shrink: 0;
+  filter: drop-shadow(3px 3px 2px #0007);
+  image-rendering: auto;
+}
+.identity {
+  display: flex;
+  margin-bottom: 10px;
+}
+.w95-avatar-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.identity .w95-fieldset {
+  flex-grow: 1;
+  margin: 0;
+}
+.username {
+  display: flex;
+  align-items: center;
+  margin-bottom: 5px;
+}
+.username img {
+  width: 32px;
+  margin-right: 10px;
+}
+.username h3 {
+  margin: 0;
+}
+.identity hr {
+  border: 0;
+  border-bottom: 1px solid gray;
+  border-top: 1px solid white;
+  margin: 5px 0;
+}
+.email {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: white;
+  border: 2px solid;
+  border-color: gray white white gray;
+  padding: 5px;
+}
+.email img {
+  width: 16px;
+  margin-right: 5px;
+}
+.email a {
+  font-size: 12px;
+  color: blue;
+  overflow-wrap: anywhere;
+}
+.w95-fieldset {
+  min-width: 0;
+}
+.identity ul {
+  list-style: none;
+  padding: 0;
+  margin: 5px -3px 5px -16px;
+}
+.identity li {
+  margin-bottom: 4px;
+}
+.check {
+  width: 32px;
+  height: 32px;
+  margin-right: 4px;
+  vertical-align: baseline;
+}
+@container (max-width:359px) {
+  .profile {
+    padding: 7px;
+  }
+  .identity {
+    align-items: center;
+  }
+  .w95-avatar-frame {
+    width: 24%;
+    height: auto;
+    aspect-ratio: 3/4;
+    margin-right: 8px;
+  }
+  .identity ul {
+    margin-inline: 0;
+  }
+  .check {
+    width: 16px;
+    height: 16px;
+    vertical-align: middle;
+  }
+  .w95-button {
+    padding: 5px 4px;
+  }
+  .w95-btn-group {
+    gap: 4px;
+  }
+}
+@container (max-width:305px) {
+  .w95-btn-group {
+    grid-template-columns: 1fr;
+  }
+}
+.viewer-toolbar {
+  padding: 6px 10px;
+  background: linear-gradient(to bottom, #dfdfdf 0%, #c0c0c0 100%);
+  border-bottom: 2px solid;
+  border-color: #808080 #fff #fff #808080;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  box-shadow: inset 1px 1px 0 #fff;
+}
+
+.viewer-toolbar button {
+  font-family: 'MS Sans Serif', sans-serif;
+  font-size: 11px;
+  font-weight: bold;
+  padding: 5px 12px;
+  min-width: 70px;
+  background-color: #c0c0c0;
+  color: #000;
+  border: 2px solid;
+  border-color: #fff #000 #000 #fff;
+  box-shadow:
+    inset 1px 1px 0 #dfdfdf,
+    inset -1px -1px 0 #808080;
+  cursor: pointer;
+}
+
+.viewer-toolbar button:hover {
+  background-color: #d4d4d4;
+}
+
+.viewer-toolbar button:active {
+  border-color: #000 #fff #fff #000;
+  box-shadow:
+    inset -1px -1px 0 #dfdfdf,
+    inset 1px 1px 0 #808080;
+  padding: 6px 11px 4px 13px;
+}
+
+.viewer-toolbar button:focus {
+  outline: 1px dotted #000;
+  outline-offset: -4px;
+}
+
+/* counter display */
+#img-counter {
+  font-family: 'Courier New', monospace;
+  font-size: 13px;
+  font-weight: bold;
+  background-color: #fff;
+  color: #000;
+  padding: 3px 10px;
+  border: 2px solid;
+  border-color: #808080 #fff #fff #808080;
+  box-shadow:
+    inset -1px -1px 0 #dfdfdf,
+    inset 1px 1px 0 #000;
+  min-width: 80px;
+  text-align: center;
+}
+
+/* content area with frame */
+.image-area {
+  touch-action: pan-y pinch-zoom;
+  container-type: size;
+  min-height: 0;
+  flex: 1;
+  background-color: #808080;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  border: 2px solid;
+  border-color: #000 #fff #fff #000;
+  box-shadow: inset 2px 2px 3px rgba(0, 0, 0, 0.3);
+  overflow: hidden;
+}
+
+#main-display-img {
+  max-width: calc(100% - 20px);
+  max-height: calc(100% - 20px);
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  background-color: #fff;
+  border: 1px solid #000;
+  box-shadow:
+    0 0 0 1px #808080,
+    3px 3px 8px rgba(0, 0, 0, 0.4);
+  display: block;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+/* A quarter-turn swaps the available width and height. */
+#main-display-img.sideways {
+  max-width: calc(100cqh - 20px);
+  max-height: calc(100cqw - 20px);
+  flex-shrink: 0;
+}
+.image-area.slides {
+  cursor: pointer;
+}
+/* statusbar */
+#image-status {
+  background-color: #c0c0c0;
+  border-top: 2px solid;
+  border-color: #808080 #fff #fff #808080;
+  padding: 3px 8px;
+  font-family: 'MS Sans Serif', sans-serif;
+  font-size: 11px;
+  color: #000;
+  text-align: center;
+  box-shadow: inset -1px -1px 0 #dfdfdf;
+}
+
+@media (max-width: 800px), (max-height: 420px) {
+  :root {
+    --bar: calc(42px + env(safe-area-inset-bottom, 0px));
+  }
+  fos-window {
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    border: 2px outset white;
+    box-shadow: none;
+  }
+}
+#tasks img {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+#tasks span {
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+#all-tasks {
+  min-width: 44px;
+  height: 32px;
+  padding: 4px;
+}
+#window-list {
+  position: absolute;
+  right: 5px;
+  bottom: 100%;
+  width: min(250px, 95vw);
+  max-height: calc(100dvh - var(--bar));
+  overflow: auto;
+  background: silver;
+  box-shadow:
+    var(--raised),
+    2px 2px 0 #0005;
+  padding: 4px;
+}
+#window-list strong {
+  display: block;
+  padding: 7px;
+  color: white;
+  background: var(--navy);
+}
+#window-list button {
+  display: block;
+  width: 100%;
+  padding: 8px;
+  text-align: left;
+  box-shadow: none;
+}
+#window-list button:is(:hover, :focus) {
+  background: var(--navy);
+  color: white;
+}
+#window-options {
+  border-bottom: 2px groove white;
+}
+
+/* My Album. Preserve the original paper border, tilt and hover lift. */
+fos-window[name='art3d'] .column {
+  container-type: size;
+}
+.folder-menubar {
+  background-color: #c0c0c0;
+  display: flex;
+  padding: 3px 5px;
+  gap: 15px;
+  border-bottom: 2px solid gray;
+  font:
+    11px 'MS Sans Serif',
+    'Segoe UI',
+    sans-serif;
+  box-shadow: inset 1px 1px #dfdfdf;
+}
+.folder-menubar details {
+  position: relative;
+}
+.folder-menubar summary {
+  padding: 2px 5px;
+  list-style: none;
+  cursor: pointer;
+}
+.folder-menubar summary::-webkit-details-marker {
+  display: none;
+}
+.folder-menubar summary:hover,
+.folder-menubar details[open] summary {
+  background: navy;
+  color: white;
+}
+.dropdown {
+  font-size: 13px;
+  position: absolute;
+  z-index: 2;
+  top: 100%;
+  left: 0;
+  padding: 3px;
+  min-width: 164px;
+  max-height: calc(100cqh - 27px);
+  overflow-y: auto;
+  background: silver;
+  box-shadow:
+    var(--raised),
+    2px 2px #2225;
+}
+.folder-menubar details:last-child .dropdown {
+  left: auto;
+  right: -6px;
+}
+.dropdown button,
+.dropdown a {
+  display: block;
+  width: 100%;
+  padding: 7px 10px;
+  text-align: left;
+  color: black;
+  text-decoration: none;
+  box-shadow: none;
+}
+.dropdown button:disabled {
+  color: gray;
+  text-shadow: 1px 1px white;
+  cursor: default;
+}
+.dropdown :is(a, button:enabled):is(:hover, :focus) {
+  background: navy;
+  color: white;
+}
+.dropdown button[aria-pressed='true']::before {
+  content: '✓ ';
+}
+.dropdown hr {
+  margin: 2px;
+  border: 1px inset white;
+}
+#album-status:not(.feedback) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+#album-info {
+  padding: 16px;
+  overflow: auto;
+  flex: 1;
+}
+#manual-copy {
+  padding: 6px;
+  font-size: 12px;
+}
+#manual-copy input {
+  width: 120px;
+}
+#art3dicons:not([hidden]) {
+  background: white;
+  padding: 8px;
+  flex: 1;
+  overflow: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  align-content: flex-start;
+}
+#art3dicons button {
+  box-sizing: content-box;
+  width: 80px;
+  height: 85px;
+  background: transparent;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  margin: 8px;
+  border: 1px solid transparent;
+  box-shadow: none;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+#art3dicons button img {
+  box-sizing: content-box;
+  width: 60px;
+  height: 70px;
+  max-width: 60px;
+  max-height: 70px;
+  object-fit: cover;
+  background: white;
+  border: none;
+  padding: 3px 3px 8px;
+  margin-bottom: 4px;
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.12),
+    0 1px 2px rgba(0, 0, 0, 0.24),
+    2px 2px 4px rgba(0, 0, 0, 0.3);
+  pointer-events: none;
+  -webkit-user-drag: none;
+  transform: rotate(-2deg);
+  transition: all 0.2s ease;
+}
+#art3dicons button:hover img {
+  transform: rotate(0deg) scale(1.05);
+  box-shadow:
+    0 3px 6px rgba(0, 0, 0, 0.16),
+    0 3px 6px rgba(0, 0, 0, 0.23),
+    3px 3px 8px rgba(0, 0, 0, 0.4);
+}
+#art3dicons button:is(:focus, :active) {
+  background: navy;
+  color: white;
+  border: 1px dotted white;
+  outline: none;
+}
+#art3dicons button:is(:focus, :active) img {
+  filter: brightness(0.95);
+  transform: rotate(0deg);
+}
+#art3dicons button:focus-visible {
+  outline: 2px dotted black;
+  outline-offset: 2px;
+}
+#art3dicons:not(.list) span {
+  display: none;
+}
+#art3dicons.list button {
+  width: 100%;
+  height: 36px;
+  box-sizing: border-box;
+  margin: 0;
+  flex-direction: row;
+  justify-content: start;
+  gap: 10px;
+}
+#art3dicons.list button img {
+  width: 25px;
+  height: 25px;
+  padding: 0;
+  margin: 0;
+  transform: none;
+}
+#art3dicons.list button:hover {
+  outline: 1px dotted #333;
+}
+
+/* Desktop and touch context actions stay within the work area. */
+#context-actions {
+  position: fixed;
+  z-index: 1200;
+  width: min(208px, calc(100vw - 8px));
+  max-height: calc(100dvh - var(--bar) - 8px);
+  overflow: auto;
+  padding: 4px;
+  box-shadow:
+    var(--raised),
+    3px 3px #0005;
+  background: silver;
+}
+#context-actions button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  box-shadow: none;
+  outline: none;
+  overflow-wrap: anywhere;
+}
+#context-actions button:first-child {
+  font-weight: bold;
+}
+#context-actions button:is(:focus-visible, :hover) {
+  background: navy;
+  color: white;
+}
+fos-icon,
+#tasks button,
+#art3dicons button,
+fos-window::part(top) {
+  -webkit-touch-callout: none;
+}
+
+/* Keep desktop control sizes. Condense the open task strip only when space is limited. */
+@media (max-width: 650px), (max-height: 420px) {
+  fos-bar {
+    gap: 5px;
+  }
+  #tasks button:not(:only-child) {
+    min-width: 36px;
+    flex: 0 0 36px;
+    justify-content: center;
+    padding: 4px;
+  }
+  #tasks button:not(:only-child) span {
+    display: none;
+  }
+  #all-tasks {
+    min-width: 36px;
+    font-size: 13px;
+  }
+  .menu-list {
+    min-width: min(190px, 95vw);
+  }
+  .viewer-toolbar {
+    gap: 6px;
+    padding: 4px;
+  }
+  #art3dicons:not(.list) {
+    padding: 4px;
+    justify-content: center;
+  }
+  #art3dicons:not(.list) button {
+    margin: 7px 4px;
+  }
+  #gamesIcons {
+    justify-content: center;
+  }
+  #gamesIcons fos-icon {
+    max-width: 43%;
+  }
+}
+@media (max-width: 290px) {
+  #mainDesktop > fos-icon {
+    max-width: calc(100% / 3 - 2px);
+  }
+  fos-bar {
+    gap: 3px;
+    padding-inline: 4px;
+  }
+  #tasks button:only-child {
+    min-width: min(82px, 100%);
+  }
+  #img-counter {
+    min-width: 50px;
+    padding-inline: 4px;
+  }
+  .folder-menubar details:nth-child(3) .dropdown {
+    left: min(0px, calc(100cqw - 270px));
+  }
+}
+/* Use gaps around controls for touch input without enlarging the visible buttons. */
+@media (any-pointer: coarse) {
+  button, summary, fos-menu, fos-menu-item, .w95-button, .dropdown a {
+    touch-action: manipulation;
+  }
+  .folder-menubar summary::before {
+    content: '';
+    position: absolute;
+    inset: -3px -5px;
+  }
+  .viewer-toolbar button {
+    position: relative;
+  }
+  .viewer-toolbar button::before {
+    content: '';
+    position: absolute;
+    inset: -5px -4px;
+  }
+}
+@media (max-height: 420px) {
+  #mainDesktop > fos-icon {
+    height: 76px;
+    gap: 3px;
+  }
+  #mainDesktop > fos-icon img {
+    height: 45px;
+    width: 45px;
+  }
+}
+/* Original RGB mask. Tile once over the entire desktop without intercepting input. */
+#fgbg {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  background: url('../bg.png') repeat;
+}

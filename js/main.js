@@ -1,180 +1,187 @@
-const $ = s => document.querySelector(s);
-const $c = t => document.createElement(t);
+(() => {
+  'use strict';
+  const { setupGames, setupFrame, shortcut } = DesktopApps;
 
-let loadedImages = [], currIdx = 0;
-const art3d = $('#art3dicons');
-const customFileNames = ["new-me.jpg", "comic.jpg"];
+  const desktop = document.querySelector('#mainDesktop');
+  const menu = desktop.querySelector('fos-menu');
+  const tasks = desktop.querySelector('#tasks');
+  const windows = [...desktop.querySelectorAll('fos-window')];
 
-const imageExists = url => new Promise(r => {
-    const i = new Image();
-    i.onload = () => r(true);
-    i.onerror = () => r(false);
-    i.src = url;
-});
+  const apps = [
+    ['thispc', 'PC Care', 'thispc'],
+    ['aboutme', 'About', 'about'],
+    ['games', 'Games', 'games'],
+    ['radio', 'Radio', 'radio'],
+    ['art3d', 'Images', 'images'],
+    ['browser', 'Browser', 'browser'],
+  ];
 
-const detectImages = async () => {
-    if (art3d) art3d.innerHTML = '<div style="padding:20px;text-align:center;font-family:MS Sans Serif;color:#808080;">Loading images...</div>';
-    
-    let numeric = [];
-    for (let s = 1; s <= 11; s += 10) {
-        const res = await Promise.all(
-            Array.from({ length: Math.min(10, 11 - s + 1) }, (_, i) => {
-                const n = (s + i).toString(), p = `3d/${n}.jpg`;
-                return imageExists(p).then(e => e ? { path: p, name: `${n}.jpg` } : null);
-            })
-        );
-        const valid = res.filter(Boolean);
-        numeric = [...numeric, ...valid];
-        if (!valid.length && numeric.length > 5) break;
+  for (const [name, label, icon] of apps) {
+    const launcher = shortcut(name, label, icon);
+    desktop.append(launcher);
+    const item = document.createElement('fos-menu-item');
+    item.setAttribute('href', name);
+    item.append(launcher.firstElementChild.cloneNode(), label);
+    menu.querySelector('.menu-list').append(item);
+  }
+  desktop.updateIcons();
+
+  for (const win of windows) {
+    if (win.dataset.src) setupFrame(win);
+  }
+  setupGames(desktop);
+  const album = setupAlbum(desktop);
+  setupContextMenu(desktop, refreshDesktop, album);
+
+  const buttons = new Map();
+  const switcher = document.querySelector('#switcher');
+  const toggle = document.querySelector('#all-tasks');
+  const list = document.querySelector('#window-list');
+  const options = document.querySelector('#window-options');
+
+  function showList(visible) {
+    list.hidden = !visible;
+    toggle.setAttribute('aria-expanded', String(visible));
+    if (!visible) return;
+    menu.visible = false;
+    options.replaceChildren();
+    for (const [win, task] of buttons) {
+      const entry = document.createElement('button');
+      entry.textContent =
+        (win.hasAttribute('active') ? '✓ ' : '') +
+        task.title +
+        (win.hasAttribute('minimized') ? ' (minimized)' : '');
+      entry.onclick = () => {
+        showList(false);
+        win.open();
+      };
+      options.append(entry);
     }
+  }
 
-    const custom = (await Promise.all(customFileNames.map(n => {
-        const p = `3d/${n}`;
-        return imageExists(p).then(e => e ? { path: p, name: n } : null);
-    }))).filter(Boolean);
+  function updateCount() {
+    showList(false);
+    switcher.hidden = buttons.size === 0;
+    toggle.textContent = '▴ ' + buttons.size;
+    toggle.setAttribute('aria-label', 'All windows (' + buttons.size + ')');
+  }
 
-    loadedImages = [...numeric, ...custom];
-    if (art3d) art3d.innerHTML = '';
-    return loadedImages.length;
-};
-
-const updateViewer = () => {
-    currIdx = (currIdx + loadedImages.length) % loadedImages.length;
-    const img = loadedImages[currIdx];
-    if (!img) return;
-
-    const el = $('#main-display-img');
-    if (el) {
-        el.src = img.path;
-        el.alt = img.name;
-        el.onerror = () => { el.alt = 'Image not found'; el.style.backgroundColor = '#ccc'; };
+  toggle.onclick = () => showList(list.hidden);
+  switcher.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      showList(false);
+      toggle.focus();
     }
-    
-    const cnt = $('#img-counter');
-    if (cnt) cnt.textContent = `${currIdx + 1}/${loadedImages.length}`;
-
-    const win = $('fos-window[name="imgviewer"]');
-    if (win) {
-        win.setAttribute('title', `Image Viewer - ${img.name}`);
-        const t = win.shadowRoot?.querySelector('#winTitle');
-        if (t) t.textContent = `Image Viewer - ${img.name}`;
-    }
-};
-
-const openViewer = idx => {
-    currIdx = idx;
-    updateViewer();
-    const win = $('fos-window[name="imgviewer"]');
-    if (win) {
-        win.style.display = 'block';
-        win.bringFront();
-    }
-};
-
-const createThumbnails = () => {
-    if (!art3d) return;
-    loadedImages.forEach((d, i) => {
-        const ic = $c('fos-icon');
-        ic.setAttribute('tabindex', '0');
-        const img = new Image();
-        img.src = d.path;
-        img.loading = "lazy";
-        img.onerror = () => img.src = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48"><rect fill="#ccc" width="48" height="48"/><text x="50%" y="50%" text-anchor="middle" dy=".3em" fill="#666" font-family="Arial" font-size="10">No Image</text></svg>';
-        
-        ic.appendChild(img);
-        art3d.appendChild(ic);
-        
-        const open = () => openViewer(i);
-        ic.addEventListener('click', open);
-        ic.addEventListener('dblclick', open);
-        ic.addEventListener('keydown', e => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), open()));
+  });
+  document.querySelector('#arrange').onclick = () => {
+    showList(false);
+    [...buttons.keys()].forEach((win, i) => {
+      win.open();
+      win.arrange(i);
     });
-    const sb = $('.folder-statusbar');
-    if (sb) sb.textContent = `${loadedImages.length} object(s)`;
-};
-
-window.changeImage = d => {
-    currIdx += d;
-    updateViewer();
-    const win = $('fos-window[name="imgviewer"]');
-    if (win) win.bringFront();
-};
-
-document.addEventListener('keydown', e => {
-    const win = $('fos-window[name="imgviewer"]');
-    if (win?.style.display === 'block') {
-        if (e.key === 'ArrowLeft') { e.preventDefault(); window.changeImage(-1); }
-        else if (e.key === 'ArrowRight') { e.preventDefault(); window.changeImage(1); }
-        else if (e.key === 'Escape') win.close();
+  };
+  document.querySelector('#minimize-all').onclick = () => {
+    showList(false);
+    for (const win of [...desktop.stack].reverse()) win.minimize();
+  };
+  tasks.addEventListener(
+    'wheel',
+    (event) => {
+      if (tasks.scrollWidth > tasks.clientWidth && event.deltaY) {
+        event.preventDefault();
+        tasks.scrollLeft += event.deltaY;
+      }
+    },
+    { passive: false },
+  );
+  desktop.addEventListener('fos-open', ({ target: win }) => {
+    const button = document.createElement('button');
+    button.title = win.getAttribute('data-label') || win.caption;
+    const icon = desktop.querySelector('fos-icon[href="' + win.name + '"] img');
+    const taskIcon = icon || desktop.querySelector('fos-icon[href="art3d"] img');
+    button.append(taskIcon.cloneNode());
+    const label = document.createElement('span');
+    label.textContent = button.title;
+    button.append(label);
+    button.dataset.window = win.name;
+    button.setAttribute('aria-label', button.title);
+    button.addEventListener('click', () => {
+      if (win.hasAttribute('active')) win.minimize();
+      else win.open();
+    });
+    tasks.append(button);
+    buttons.set(win, button);
+    updateCount();
+  });
+  desktop.addEventListener('fos-close', ({ target: win }) => {
+    buttons.get(win)?.remove();
+    buttons.delete(win);
+    updateCount();
+  });
+  function revealActiveTask() {
+    const button = tasks.querySelector('[aria-pressed="true"]');
+    // Scrolling the outer layout viewport can pan the emulated screen off the taskbar.
+    const options = { block: 'nearest', inline: 'nearest' };
+    if (document.documentElement.hasAttribute('data-frame-fit')) options.container = 'nearest';
+    button?.scrollIntoView(options);
+  }
+  // The active window can stay the same while rotation shrinks the task strip.
+  new ResizeObserver(revealActiveTask).observe(tasks);
+  desktop.addEventListener('fos-focus', ({ detail: active }) => {
+    menu.visible = false;
+    for (const [win, button] of buttons) {
+      button.setAttribute('aria-pressed', String(win === active));
     }
-});
+    revealActiveTask();
+  });
 
-const clock = () => {
-    const d = new Date(), el = $('#clock');
-    if (el) el.innerHTML = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-};
+  for (const type of ['pointerdown', 'focusin']) {
+    document.addEventListener(type, (event) => {
+      if (menu.visible && !menu.contains(event.target)) menu.visible = false;
+      if (!list.hidden && !switcher.contains(event.target)) showList(false);
+    });
+  }
+  // Clicks inside an iframe do not bubble to the surrounding window.
+  window.addEventListener('blur', () => {
+    showList(false);
+    menu.visible = false;
+    requestAnimationFrame(() => document.activeElement?.closest('fos-window')?.bringFront());
+  });
 
-const manageAudio = () => {
-    const games = ['cmiyc', 'genius', 'invaderz', 'scramble', 'radio'];
-    
-    new MutationObserver(muts => muts.forEach(m => {
-        if (m.type === 'attributes' && m.attributeName === 'style') {
-            const t = m.target;
-            if (t.tagName === 'FOS-WINDOW' && games.includes(t.getAttribute('name'))) {
-                const f = t.querySelector('iframe');
-                if (!f) return;
-
-                if (t.style.display === 'none') {
-                    // Window Hidden: Save src and blank it to stop audio
-                    if (!f.dataset.src) f.dataset.src = f.src;
-                    if (f.src !== 'about:blank') f.src = 'about:blank';
-                } else {
-                    // Window Shown: Restore src if it was blanked
-                    // Works for Start Menu, Icons, and Task switching
-                    if (f.dataset.src && f.src === 'about:blank') {
-                        f.src = f.dataset.src;
-                    }
-                }
-            }
-        }
-    })).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['style'] });
-};
-
-const tweakWindow = (name, w, h) => {
-    const win = $(`fos-window[name="${name}"]`);
-    if (!win) return;
-    
-    const r = win.render.bind(win);
-    win.render = function() {
-        r();
-        if (this.shadowRoot) {
-            const s = $c('style');
-            s.textContent = '#content::-webkit-scrollbar{display:none}#content{scrollbar-width:none;-ms-overflow-style:none;overflow:hidden!important}';
-            this.shadowRoot.appendChild(s);
-        }
-    };
-    win.render();
-
-    if (w && h && window.innerWidth > 768) {
-        win.top = Math.max(50, (window.innerHeight - h) / 2);
-        win.left = Math.max(0, (window.innerWidth - w) / 2);
-        win.render();
+  const clock = document.querySelector('#clock');
+  // Refresh only desktop surfaces. Never replace live app frames or reset custom positions.
+  function refreshDesktop() {
+    for (const icon of desktop.querySelectorAll(':scope > fos-icon')) {
+      icon.place(icon.offsetLeft, icon.offsetTop);
     }
-};
+    for (const img of desktop.querySelectorAll(':scope > fos-icon img, fos-bar img')) {
+      img.src = img.src;
+    }
+    for (const win of desktop.stack) win.fit();
+    renderTime(new Date());
+    desktop.focus({ preventScroll: true });
+  }
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'F5' || event.ctrlKey || event.shiftKey || event.metaKey || event.altKey)
+      return;
+    if (
+      event.target !== document.body &&
+      event.target !== desktop &&
+      !event.target.matches('#mainDesktop > fos-icon')
+    )
+      return;
+    event.preventDefault();
+    refreshDesktop();
+  });
 
-document.addEventListener('DOMContentLoaded', async () => {
-    clock();
-    setInterval(clock, 5000);
-    
-    if (await detectImages() > 0) createThumbnails();
-    else if (art3d) art3d.innerHTML = '<div style="padding:20px;text-align:center;font-family:MS Sans Serif;">No images found in 3d/ folder</div>';
-
-    manageAudio();
-    tweakWindow('radio');
-    tweakWindow('art3d');
-    
-    setTimeout(() => {
-        tweakWindow('art3d', 900, 500);
-        tweakWindow('imgviewer', 200, 450);
-    }, 100);
-});
+  function renderTime(now) {
+    clock.textContent = now.toTimeString().slice(0, 5);
+    clock.dateTime = clock.textContent;
+  }
+  function updateClock() {
+    const now = new Date();
+    renderTime(now);
+    setTimeout(updateClock, 60000 - now.getSeconds() * 1000 - now.getMilliseconds());
+  }
+  updateClock();
+})();
