@@ -1,0 +1,9 @@
+node_modules/
+/app/radio/radio-file/offline/
+__pycache__/
+.venv/
+.pytest_cache/
+test-results/
+.DS_Store
+Thumbs.db
+*.log

@@ -9,9 +9,9 @@ class Radio {
 	  {name: 'Spectre - Alan Walker', slug: 'Spectre', src: '././radio-file/AlanWalker-Spectre.mp3'},
 	  {name: 'All Fall Down - ft. Noah Cyrus & Digital Farm Animals', slug: 'AFD', src: '././radio-file/AlanWalker-All_Falls_Down.mp3'}
 		];
+		this.player.preload = 'none';
+		if (location.protocol !== 'file:') this.player.crossOrigin = 'anonymous';
 		this.player.src = this.playlist[0].src;
-		this.player.preload = 'auto';
-		this.player.crossOrigin = 'anonymous';
 		this.canPlay = false;
 	}
 	
@@ -33,8 +33,9 @@ class Radio {
 			this.canPlay = true;
 		}
 		if( this.player.paused ){
-			this.audioContext.resume();
-			this.player.play();
+			Promise.all([this.audioContext.resume(), this.player.play()]).catch(error => {
+				if (error.name !== 'AbortError') this.player.dispatchEvent(new Event('error'));
+			});
 		}else{
 			this.player.pause();
 		}
