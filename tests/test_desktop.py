@@ -1114,9 +1114,13 @@ class Desktop(unittest.TestCase):
         self.assertFalse([url for url in self.requests if '/radio-file/offline/' in url])
 
     def test_browser_classic_links(self):
+        archive = 'https://datit-026.github.io/dattos-archive/'
+        expect(self.win('aboutme').get_by_text('My Website')).to_have_attribute('href', archive)
         ui = self.launch('browser').frame_locator('iframe')
         links = ui.locator('#start a')
         expect(links).to_have_count(9)
+        for name in ('About', 'Subscribe'):
+            expect(ui.locator('#start').get_by_role('link', name=name, exact=True)).to_have_attribute('href', archive)
         expect(ui.locator('.box input')).to_be_disabled()
         for anchor in links.all():
             url = anchor.get_attribute('href')
