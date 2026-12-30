@@ -1,27 +1,20 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="stylesheet" href="https://unpkg.com/98.css" />
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>PC Care</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css" />
+  <script src="script.js" defer></script>
 </head>
 <body>
-  <div class="antivirus-container">
+  <main class="antivirus-container">
     <h1>Antivirus</h1>
-    
-    <div class="progress-container">
-      <div id="progress-bar" class="progress-bar"></div>
+    <div class="progress-container" role="progressbar" aria-label="Scan progress" aria-valuenow="0">
+      <div id="progress-bar"></div>
     </div>
-
-    <div class="button-container">
-      <button onclick="scan()">Scan Now</button>
-    </div>
-    
-    <div id="alert-box" class="alert-box"></div>
-  </div>
-
-  <script src="script.js"></script>
+    <button>Scan Now</button>
+    <div id="alert-box" role="status" hidden></div>
+  </main>
 </body>
 </html>

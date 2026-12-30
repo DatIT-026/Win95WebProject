@@ -1,38 +1,36 @@
-let scanInProgress = false;
+const bar = document.querySelector('#progress-bar');
+const button = document.querySelector('button');
+const result = document.querySelector('#alert-box');
+let timer;
+let hideTimer;
 
-function scan() {
-  const progressBar = document.getElementById("progress-bar");
-
-  if (scanInProgress) {
-    return;
-  }
-
-  progressBar.style.width = "0%";
-  progressBar.style.backgroundColor = "#00007b";
-  scanInProgress = true;
-
-  let progress = 0;
-  const interval = setInterval(() => {
-    progress += Math.random() * 5;
-    progressBar.style.width = `${Math.min(progress, 100)}%`;
-
-    if (progress >= 100) {
-      clearInterval(interval);
-      progressBar.style.backgroundColor = "transparent";
-      showFakeAlert("0 viruses found");
-      scanInProgress = false;
-      progressBar.style.width = "0%"; // reset progress bar width
-    }
-  }, 200); // adjust the interval duration for slower progress
+function setProgress(value) {
+  bar.style.width = value + '%';
+  bar.parentElement.setAttribute('aria-valuenow', value);
 }
 
-function showFakeAlert(message) {
-  const alertBox = document.getElementById("alert-box");
-  alertBox.textContent = message;
-  alertBox.style.display = "block";
-
-  // Hide the alert after 10 seconds
-  setTimeout(() => {
-    alertBox.style.display = "none";
-  }, 10000);
-}
+button.addEventListener('click', () => {
+  if (button.disabled) return;
+  clearTimeout(hideTimer);
+  result.hidden = true;
+  button.disabled = true;
+  let percent = 0;
+  timer = setInterval(() => {
+    percent += 5;
+    setProgress(percent);
+    if (percent < 100) return;
+    clearInterval(timer);
+    setProgress(0);
+    button.disabled = false;
+    result.textContent = '0 viruses found';
+    result.hidden = false;
+    hideTimer = setTimeout(() => {
+      result.hidden = true;
+    }, 10000);
+  }, 120);
+});
+window.addEventListener('pagehide', (event) => {
+  if (event.persisted) return;
+  clearInterval(timer);
+  clearTimeout(hideTimer);
+});

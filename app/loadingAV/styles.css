@@ -1,151 +1,87 @@
-html,
 body {
-  background-color: #c0c0c0;
-  background-color: #c0c0c0;
+  background: silver;
+  color: black;
   text-align: center;
-  align-items: center;
-  overflow: hidden;
+  font:
+    12px Arial,
+    sans-serif;
+  margin: 8px;
 }
-
+.antivirus-container {
+  width: min(254px, 100%);
+  margin: auto;
+  display: flow-root;
+}
 h1 {
-  font-family: 'MS Sans Serif', Arial, sans-serif;
-  color: #000;
-  font-size: 34px;
-  margin-bottom: 20px;
+  font:
+    bold 34px 'MS Sans Serif',
+    Arial,
+    sans-serif;
+  margin: 0.67em 0 20px;
 }
-
-.button-container {
-  margin-top: 20px;
-}
-
-button {
-  padding: 5px 15px;
-  font-family: inherit;
-  font-size: 14px;
-  cursor: pointer;
-  background: #c0c0c0;
-  border: 2px solid #fff;
-  border-right-color: #000;
-  border-bottom-color: #000;
-}
-
-.title button {
-  /*position:absolute;
-  right:3px;
-  top:3px;*/
-  margin: 2px 2px 2px 0;
-  float: right;
-  width: 14px;
-  height: 13.5px;
-  background: #C0C0C0;
-  border-width: 1px;
-  border-color: #FFFFFF #808080 #808080 #FFFFFF;
-  padding: 0;
-  font-size: 9px;
-  font-weight: bold;
-  font-family: Tahoma;
-  text-align: center;
-  focus: none;
-}
-
-div.body {
-  padding: 13px 12px 12px;
-  height: 100%;
-  width: calc(100% - 26px);
-  display: inline-block;
-}
-
-button:hover {
-  background-color: #dcdcdc;
-}
-
-button:active {
-  border: 2px solid #000;
-  border-right-color: #fff;
-  border-bottom-color: #fff;
-}
-
 .progress-container {
-  max-width: 400px;
-  min-width: 250px;
   height: 20px;
-  background-color: #fff;
-  border: 2px solid #808080;
-  border-right-color: #fff;
-  border-bottom-color: #fff;
   margin-bottom: 20px;
+  background: white;
+  border: 2px solid;
+  border-color: gray white white gray;
 }
-
-.progress-bar {
+#progress-bar {
+  width: 0;
   height: 100%;
-  background-color: #000080;
-  width: 0%;
+  background: #00007b;
 }
-
-.alert-box {
-  margin-top: 20px;
-  padding: 10px;
-  color: #000;
-  border: 2px solid #000;
-  display: none;
-}
-
-
-:root {
-  --text-color: #222222;
-  --surface: #c0c0c0;
-  --button-highlight: #ffffff;
-  --button-face: #dfdfdf;
-  --button-shadow: #808080;
-  --window-frame: #0a0a0a;
-  --dialog-blue: #000080;
-  --dialog-blue-light: #1084d0;
-  --dialog-gray: #808080;
-  --dialog-gray-light: #b5b5b5;
-  --link-blue: #0000ff;
-
-
-  --border-width: 1px;
-  --border-raised-outer: inset -1px -1px var(--window-frame),
-    inset 1px 1px var(--button-highlight);
-  --border-raised-inner: inset -2px -2px var(--button-shadow),
-    inset 2px 2px var(--button-face);
-  --border-sunken-outer: inset -1px -1px var(--button-highlight),
-    inset 1px 1px var(--window-frame);
-  --border-sunken-inner: inset -2px -2px var(--button-face),
-    inset 2px 2px var(--button-shadow);
-
-}
-
-body {
-  font-family: Arial;
-  font-size: 12px;
-  color: var(--text-color);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-}
-
-button,
-li[role=tab] {
-  font-family: "Pixelated MS Sans Serif", Arial;
-  -webkit-font-smoothing: none;
-  font-size: 13px;
-}
-
-button,
-input[type="submit"],
-input[type="reset"] {
-  box-sizing: border-box;
-  border: none;
-  color: transparent;
-  text-shadow: 0 0 var(--text-color);
-  background: var(--surface);
-  box-shadow: var(--border-raised-outer), var(--border-raised-inner);
+button {
+  font:
+    13px 'Pixelated MS Sans Serif',
+    Arial,
+    sans-serif;
+  color: #222;
+  cursor: pointer;
+  background: silver;
+  border: 0;
   border-radius: 0;
-
+  box-shadow:
+    inset -1px -1px #0a0a0a,
+    inset 1px 1px white,
+    inset -2px -2px gray,
+    inset 2px 2px #dfdfdf;
   min-width: 85px;
   min-height: 33px;
   padding: 0 12px;
+}
+button:hover {
+  background: #dcdcdc;
+}
+button:focus {
+  outline: 1px dotted;
+  outline-offset: -4px;
+}
+button:active {
+  box-shadow:
+    inset -1px -1px white,
+    inset 1px 1px black,
+    inset -2px -2px #dfdfdf,
+    inset 2px 2px gray;
+}
+button:disabled {
+  cursor: wait;
+  color: gray;
+  text-shadow: 1px 1px white;
+}
+#alert-box {
+  margin-top: 20px;
+  padding: 10px;
+  border: 2px solid black;
+}
+@media (max-height: 239px) {
+  h1 {
+    margin: 4px 0 10px;
+  }
+  .progress-container {
+    margin-bottom: 10px;
+  }
+  #alert-box {
+    margin-top: 10px;
+  }
 }
