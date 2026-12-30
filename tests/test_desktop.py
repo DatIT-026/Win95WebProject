@@ -632,6 +632,57 @@ class Desktop(unittest.TestCase):
             self.assertAlmostEqual(frame.bounding_box()['y'], box['y'], delta=1)
             page.close()
 
+    def test_file_touch_language(self):
+        # Use the host coordinates of the visible controls, even when the embed
+        # lives in a different process with a different device scale.
+        browser = self.pw.chromium.launch(
+            executable_path=os.getenv('CHROMIUM_PATH') or None,
+            args=['--force-device-scale-factor=1.25', '--site-per-process'])
+        self.addCleanup(browser.close)
+        html = """<!doctype html><html><head><style>
+            body{margin:0;height:100vh;display:grid;place-content:center;gap:16px}
+            select,button{width:128px;height:38px}</style></head><body>
+            <select id="language"><option>VI</option><option>EN</option></select>
+            <button onclick="this.textContent=document.querySelector('select').value+'.OK'">OK</button>
+            </body></html>"""
+        target = 'https://datit-026.github.io/thu-khoa-ly-mobile-version/'
+        for w, h, dpr in [(393, 852, 3), (768, 1024, 2)]:
+            page = browser.new_page(viewport=dict(width=w, height=h), has_touch=True,
+                                    is_mobile=True, device_scale_factor=dpr)
+            page.set_default_timeout(10000)
+            page.route('https://**/*', lambda route: route.fulfill(body=html, content_type='text/html',
+                       headers={'Access-Control-Allow-Origin': '*'}))
+            page.goto((ROOT / 'index.html').as_uri())
+            page.locator('fos-icon[href=browser]').tap()
+            ui = page.frame_locator('fos-window[name=browser] iframe')
+            ui.locator('#start a.classic-btn').first.tap()
+            child = ui.frame_locator('#browser-frame')
+            expect(child.locator('select')).to_be_visible()
+            expect(ui.locator('#url-input')).to_have_value('http://thu-khoa-ly/')
+            expect(ui.locator('#external')).to_have_attribute('href', target)
+            frame = ui.locator('#browser-frame').element_handle().content_frame()
+            self.assertEqual(frame.evaluate('origin'), 'null')
+            for width, height in [(w, h), (h, w)]:
+                page.set_viewport_size(dict(width=width, height=height))
+                box = ui.locator('main').bounding_box()
+                frame.wait_for_function('([w,h])=>Math.abs(innerWidth-w)<2 && Math.abs(innerHeight-h)<2',
+                                        arg=[box['width'], box['height']])
+                frame.evaluate('() => new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')
+                def tap(selector):
+                    x, y = child.locator(selector).evaluate(
+                        'el=>{const b=el.getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2]}')
+                    page.touchscreen.tap(box['x']+x, box['y']+y)
+
+                tap('select')
+                expect(child.locator('select')).to_be_focused()
+                page.keyboard.press('ArrowDown' if width == w else 'ArrowUp')
+                page.keyboard.press('Enter')
+                tap('button')
+                expect(child.locator('button')).to_have_text('EN.OK' if width == w else 'VI.OK')
+            ui.locator('#home').tap()
+            expect(ui.locator('#start')).to_be_visible()
+            page.close()
+
     def test_mobile_embedded_windows(self):
         # Tap relative to the host, not the iframe, to catch a short or offset surface.
         fixture = """<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">

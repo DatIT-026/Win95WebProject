@@ -92,6 +92,7 @@ const DesktopApps = (() => {
     let densityTimer;
     let ratio = 1;
     let overlay = false;
+    let measuring = false;
 
     function update() {
       const visible = desktop.stack.some((win) =>
@@ -101,9 +102,11 @@ const DesktopApps = (() => {
       if (visible && density !== dpr) {
         density = dpr;
         ratio = 1;
-        if (navigator.maxTouchPoints && dpr > 1) {
+        measuring = navigator.maxTouchPoints > 0 && dpr > 1;
+        if (measuring) {
           measureFrameScale((measured, hasOverlay) => {
-            if (density !== dpr || measured === ratio) return;
+            if (density !== dpr) return;
+            measuring = false;
             ratio = measured;
             overlay = hasOverlay;
             update();
@@ -123,7 +126,7 @@ const DesktopApps = (() => {
       else root.style.removeProperty('--frame-scale');
       if (preview) {
         const app = browser.querySelector('iframe')?.contentWindow;
-        app?.postMessage({ type: 'win95-frame-scale', ratio, overlay }, '*');
+        app?.postMessage({ type: 'win95-frame-scale', ratio, overlay, measuring }, '*');
       }
     }
     window.addEventListener('message', (event) => {

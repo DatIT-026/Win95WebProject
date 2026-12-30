@@ -17,6 +17,8 @@
   ]);
   let loadingTimer;
   let nativeFrame = false;
+  let pendingProject;
+  let projectRequest;
 
   // A focused control in a remote frame can scroll its oversized, hidden
   // wrapper. Only the website itself should scroll, as in the classic Browser.
@@ -24,15 +26,61 @@
     if (preview.scrollLeft || preview.scrollTop) preview.scrollTo(0, 0);
   });
 
+  function sizePreview(ratio, overlay) {
+    preview.toggleAttribute('data-frame-fit', ratio > 1);
+    preview.toggleAttribute('data-overlay', ratio > 1 && overlay === true);
+    if (ratio > 1) preview.style.setProperty('--frame-scale', String(ratio));
+    else preview.style.removeProperty('--frame-scale');
+  }
+
   window.addEventListener('message', (event) => {
     if (nativeFrame || event.source !== parent || event.data?.type !== 'win95-frame-scale') return;
     const ratio = event.data.ratio;
     if (!Number.isFinite(ratio) || ratio < 1 || ratio > 5) return;
-    preview.toggleAttribute('data-frame-fit', ratio > 1);
-    preview.toggleAttribute('data-overlay', ratio > 1 && event.data.overlay === true);
-    if (ratio > 1) preview.style.setProperty('--frame-scale', String(ratio));
-    else preview.style.removeProperty('--frame-scale');
+    sizePreview(ratio, event.data.overlay);
+    if (pendingProject && !event.data.measuring) {
+      clearTimeout(loadingTimer);
+      const url = pendingProject;
+      pendingProject = undefined;
+      if (ratio > 1) loadLocalProject(url);
+      else loadPreview(url);
+    }
   });
+
+  // In an affected file preview the remote surface is the right size, but
+  // Chromium subtracts part of the toolbar offset again on every touch.
+  // Use the current public document only for the two exact project links.
+  // A data document gets a unique opaque origin, separate from the desktop.
+  async function loadLocalProject(url) {
+    const request = new AbortController();
+    projectRequest = request;
+    const timeout = setTimeout(() => request.abort(), 8000);
+    let source = url;
+    try {
+      const response = await fetch(url, {
+        credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', signal: request.signal,
+      });
+      if (response.ok && response.url === url && response.headers.get('content-type')?.startsWith('text/html')) {
+        const html = await response.text();
+        if (/<head>/i.test(html) && !/<base\b/i.test(html)) {
+          const page = html.replace(/<head>/i, '<head><base href="' + url + '">');
+          source = 'data:text/html;charset=utf-8,' + encodeURIComponent(page);
+        }
+      }
+    } catch {
+      // Missing CORS headers or a slow response: keep the standard HTTPS frame.
+    } finally {
+      clearTimeout(timeout);
+    }
+    if (projectRequest !== request) return;
+    projectRequest = undefined;
+    if (source !== url) {
+      nativeFrame = true;
+      sizePreview(1);
+      parent.postMessage({ type: 'win95-preview', active: false }, '*');
+    }
+    loadPreview(source);
+  }
 
   function loadPreview(url) {
     const frame = document.createElement('iframe');
@@ -69,6 +117,9 @@
 
   function render() {
     clearTimeout(loadingTimer);
+    pendingProject = undefined;
+    projectRequest?.abort();
+    projectRequest = undefined;
     preview.replaceChildren();
     error.hidden = true;
     const entry = navigation.current;
@@ -87,11 +138,7 @@
       navigator.maxTouchPoints > 0 &&
       location.origin === 'https://datit-026.github.io' &&
       localProjects.has(entry.url);
-    if (nativeFrame) {
-      preview.removeAttribute('data-frame-fit');
-      preview.removeAttribute('data-overlay');
-      preview.style.removeProperty('--frame-scale');
-    }
+    if (nativeFrame) sizePreview(1);
     if (parent !== window) {
       parent.postMessage({ type: 'win95-preview', active: embedded && !nativeFrame }, '*');
     }
@@ -104,7 +151,16 @@
     } else {
       external.href = entry.url;
       if (embedded) {
-        loadPreview(entry.url);
+        if (parent !== window && location.protocol === 'file:' && navigator.maxTouchPoints > 0 &&
+            devicePixelRatio > 1 && localProjects.has(entry.url)) {
+          // Wait for the desktop's existing size probe before making a single request.
+          status.textContent = 'Requesting preview…';
+          pendingProject = entry.url;
+          loadingTimer = setTimeout(() => {
+            pendingProject = undefined;
+            loadPreview(entry.url);
+          }, 2000);
+        } else loadPreview(entry.url);
       } else {
         const search = entry.kind === 'search';
         byId('outside-title').textContent = search ? 'Google Search' : 'Open this page separately';

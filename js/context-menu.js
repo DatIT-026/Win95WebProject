@@ -96,6 +96,15 @@ function setupContextMenu(desktop, refreshDesktop, album) {
     menu.hidden = true;
   }
 
+  // Once a photo swipe is horizontal, do not let a native fling consume
+  // the following tap on Close. Leave vertical motion and pinch gestures alone.
+  desktop.querySelector('.image-area').addEventListener('touchmove', (event) => {
+    if (!hold?.imageArea || !event.cancelable || event.touches.length !== 1) return;
+    const dx = Math.abs(event.touches[0].clientX - hold.clientX);
+    const dy = Math.abs(event.touches[0].clientY - hold.clientY);
+    if (dx > 5 && dx > 1.5 * dy) event.preventDefault();
+  }, { passive: false });
+
   function open(target, x, y) {
     dismiss();
     const photo = target.closest('#art3dicons button');
