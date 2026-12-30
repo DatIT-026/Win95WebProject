@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Window behavior · Win95 case study</title>
+    <link rel="icon" href="../favicon.png" />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #008080;
+        color: #141b26;
+        font:
+          16px/1.55 Arial,
+          sans-serif;
+      }
+      main {
+        max-width: 850px;
+        margin: clamp(0px, 4vw, 60px) auto;
+        background: silver;
+        border: 3px outset white;
+        box-shadow: 5px 5px #004c4e;
+        padding: 4px;
+      }
+      header {
+        padding: 6px 12px;
+        color: white;
+        background: navy;
+        font-size: 14px;
+        font-weight: bold;
+      }
+      article {
+        background: #fff;
+        padding: clamp(14px, 5vw, 48px);
+        margin: 5px 0 0;
+        border: 2px inset white;
+      }
+      h1,
+      h2 {
+        line-height: 1.15;
+        color: navy;
+        letter-spacing: -0.03em;
+      }
+      h1 {
+        font-size: clamp(28px, 5vw, 44px);
+        margin: 8px 0 18px;
+        max-width: 640px;
+      }
+      h2 {
+        font-size: 23px;
+        margin: 34px 0 8px;
+      }
+      p {
+        margin: 8px 0;
+      }
+      .byline {
+        color: #415164;
+        font-size: 14px;
+      }
+      .rule {
+        background: #edf6f5;
+        border-left: 4px solid teal;
+        padding: 12px 16px;
+        margin: 20px 0;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+        font-size: 15px;
+      }
+      th,
+      td {
+        padding: 10px;
+        text-align: left;
+        border: 1px solid #a6aeb5;
+        vertical-align: top;
+        overflow-wrap: anywhere;
+      }
+      th {
+        background: #e4e8ec;
+      }
+      th:first-child {
+        width: 27%;
+      }
+      summary {
+        font-weight: bold;
+        cursor: pointer;
+        color: navy;
+      }
+      details {
+        padding: 12px 0;
+        border-top: 1px solid #a6aeb5;
+      }
+      li {
+        margin-bottom: 8px;
+      }
+      a {
+        color: navy;
+      }
+      footer {
+        padding: 10px;
+        font-size: 14px;
+        display: flex;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      @media (max-width: 480px) {
+        th,
+        td {
+          padding: 6px;
+          font-size: 14px;
+        }
+      }
+      @media print {
+        body,
+        main {
+          background: white;
+        }
+        main,
+        article {
+          margin: 0;
+          border: none;
+          box-shadow: none;
+        }
+        header,
+        footer {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>Win95 / Project notes</header>
+      <article>
+        <p class="byline">Ha Nguyen Tien Dat · Frontend developer · Personal project</p>
+        <h1>When should a window forget what you were doing?</h1>
+        <p>
+          A visitor starts a song, opens a game and switches to the Browser. If every hidden window
+          is treated as closed, the song stops and the game restarts. If nothing closes, audio may
+          continue after the visitor clicks ×.
+        </p>
+        <p class="rule">
+          <strong>Decision</strong> · Switching or minimizing keeps a session. Closing ends it. Each
+          open window gets one taskbar button, including when minimized.
+        </p>
+        <h2>What a visitor can observe</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Action</th>
+              <th>Radio</th>
+              <th>Game</th>
+              <th>Browser</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Open</td>
+              <td>Wait for Play.</td>
+              <td>Wait for Load Game.</td>
+              <td>Show local Home.</td>
+            </tr>
+            <tr>
+              <td>Switch or minimize</td>
+              <td>Keep playing if already started.</td>
+              <td>Keep the same frame.</td>
+              <td>Keep the requested page.</td>
+            </tr>
+            <tr>
+              <td>Close and reopen</td>
+              <td>Silent. First track selected.</td>
+              <td>Show Load Game again.</td>
+              <td>Clear local history.</td>
+            </tr>
+          </tbody>
+        </table>
+        <h2>Two exceptions worth testing</h2>
+        <details open>
+          <summary>What if the visitor drags too far?</summary>
+          <p>
+            Constrain the entire window to the space above the taskbar. Recheck the bounds after a
+            resize. When many tasks are open, the numbered button gives access to every window and
+            to Arrange windows.
+          </p>
+        </details>
+        <details open>
+          <summary>What if another website refuses to load?</summary>
+          <p>
+            The preview cannot reliably report whether the site rendered. Keep an explicit link to
+            the requested address. Back follows requests made in this toolbar and leaves the desktop
+            intact.
+          </p>
+        </details>
+        <h2>Try this acceptance test</h2>
+        <ol>
+          <li>Open Radio, select a track and press Play.</li>
+          <li>
+            Minimize Radio. Open Browser, maximize it and use its Home button. The taskbar should
+            remain visible and the track should continue.
+          </li>
+          <li>
+            Restore Radio from the taskbar. Close it and open it again. Playback should have stopped
+            and the player should wait for Play.
+          </li>
+        </ol>
+        <p class="byline">
+          This retrospective explains decisions in the revised desktop. External sites and game
+          providers control their own content and saved progress.
+        </p>
+      </article>
+      <footer>
+        <a href="../index.html">Open desktop</a
+        ><a href="requirements.md">Functional specification</a
+        ><a href="verification.md">Test evidence</a>
+      </footer>
+    </main>
+  </body>
+</html>
