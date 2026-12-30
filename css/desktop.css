@@ -699,12 +699,6 @@ iframe {
   -webkit-user-drag: none;
 }
 
-/* A quarter-turn swaps the available width and height. */
-#main-display-img.sideways {
-  max-width: calc(100cqh - 20px);
-  max-height: calc(100cqw - 20px);
-  flex-shrink: 0;
-}
 .image-area.slides {
   cursor: pointer;
 }
@@ -844,12 +838,13 @@ fos-window[name='art3d'] .column {
   text-decoration: none;
   box-shadow: none;
 }
+.dropdown a:not([href]),
 .dropdown button:disabled {
   color: gray;
   text-shadow: 1px 1px white;
   cursor: default;
 }
-.dropdown :is(a, button:enabled):is(:hover, :focus) {
+.dropdown :is(a[href], button:enabled):is(:hover, :focus) {
   background: navy;
   color: white;
 }
@@ -871,6 +866,47 @@ fos-window[name='art3d'] .column {
   padding: 16px;
   overflow: auto;
   flex: 1;
+}
+#album-search:not([hidden]) {
+  display: flex;
+  padding: 4px;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+}
+#photo-query {
+  flex: 1;
+  min-width: 0;
+  width: 0;
+  padding: 3px;
+  font: inherit;
+}
+#show-all {
+  padding: 4px 6px;
+}
+#property-name {
+  overflow-wrap: anywhere;
+}
+#art3dicons button[hidden] {
+  display: none;
+}
+#art3dicons .favorite {
+  position: relative;
+}
+#art3dicons .favorite::after {
+  content: '★';
+  position: absolute;
+  right: 3px;
+  top: 2px;
+  font-size: 16px;
+  color: gold;
+  text-shadow: 1px 1px 1px black;
+}
+#art3dicons.list span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  padding-right: 18px;
 }
 #manual-copy {
   padding: 6px;

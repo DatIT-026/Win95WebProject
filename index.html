@@ -149,7 +149,7 @@
             <details name="album-menu">
               <summary><u>F</u>ile</summary>
               <div class="dropdown">
-                <a id="download-photo" download>Save original as…</a>
+                <a id="download-photo" target="_blank" rel="noopener noreferrer" title="Open the original in a new tab to save it">Save original as…</a>
                 <button id="photo-properties">Properties</button>
                 <hr />
                 <button id="restore-wallpaper" disabled>Restore wallpaper</button>
@@ -160,9 +160,9 @@
             <details name="album-menu">
               <summary><u>E</u>dit</summary>
               <div class="dropdown">
-                <button id="rotate-left">Rotate left</button>
-                <button id="rotate-right">Rotate right</button>
-                <button id="reset-rotation" disabled>Reset rotation</button>
+                <button id="find-photos">Find photos…</button>
+                <button id="toggle-favorite">Add to favorites</button>
+                <button id="favorites-only" aria-pressed="false">Favorites only</button>
                 <hr />
                 <button id="copy-name">Copy file name</button>
                 <button id="select-next">Select next image</button>
@@ -185,6 +185,12 @@
               </div>
             </details>
           </nav>
+          <form id="album-search" hidden>
+            <label for="photo-query">Find</label>
+            <input id="photo-query" type="search" autocomplete="off" placeholder="File name" />
+            <output id="photo-count" for="photo-query"></output>
+            <button type="button" id="show-all">Show all</button>
+          </form>
           <aside id="album-info" hidden>
             <section id="album-guide">
               <strong>Using My Album</strong>
@@ -193,8 +199,12 @@
                 Set as wallpaper to use that image on the desktop.
               </p>
               <p>
-                Use File to check dimensions, save the original JPEG or restore the wallpaper.
-                Edit rotates the preview for this session.
+                File opens the original in a new tab. Use Save image as or hold the image to save it.
+                Check dimensions in Properties or restore the wallpaper from File.
+              </p>
+              <p>
+                Use Edit to find photos by name or mark favorites on this device.
+                Favorites only also filters slide shows. Show all clears both filters.
               </p>
               <p>
                 Swipe left or right in Image Viewer to change photos. View starts a slide show.
@@ -205,11 +215,11 @@
               <strong>Keyboard shortcuts</strong>
               <p>
                 Alt + F, E, V or H opens a menu. Use the arrow keys and Enter to choose a command.
-                F1 opens the guide.
+                F1 opens the guide. Esc clears a search.
               </p>
               <p>Use the arrow keys to select a photo. Enter opens it. S starts a slide show.</p>
               <p>
-                In the viewer, use ← and → to browse. R rotates right and Shift + R rotates left.
+                In the viewer, use ← and → to browse. Ctrl + F searches the album.
                 Space pauses or resumes a slide show. Esc returns to the album.
               </p>
             </section>

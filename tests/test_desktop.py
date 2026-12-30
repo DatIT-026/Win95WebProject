@@ -1,4 +1,5 @@
 """Offline Playwright regression checks. External sites are deterministic fixtures."""
+import json
 import os
 import sys
 from functools import partial
@@ -11,6 +12,8 @@ from urllib.parse import unquote, urlsplit
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
+ALBUM = json.loads((ROOT / '3d/photos.js').read_text(encoding='utf-8').split('=', 1)[1].strip().removesuffix(';'))
+PHOTO_COUNT = len(ALBUM)
 
 
 def layout_sizes():
@@ -480,16 +483,16 @@ class Desktop(unittest.TestCase):
     def test_album(self):
         self.launch('art3d')
         tiles = self.page.locator('#art3dicons button')
-        expect(tiles).to_have_count(6)
+        expect(tiles).to_have_count(PHOTO_COUNT)
         tiles.first.click()
-        expect(self.page.locator('#img-counter')).to_have_text('1/6')
+        expect(self.page.locator('#img-counter')).to_have_text(f'1/{PHOTO_COUNT}')
         self.page.keyboard.press('ArrowLeft')
-        expect(self.page.locator('#img-counter')).to_have_text('6/6')
-        for _ in range(6):
+        expect(self.page.locator('#img-counter')).to_have_text(f'{PHOTO_COUNT}/{PHOTO_COUNT}')
+        for _ in range(min(PHOTO_COUNT, 6)):
             self.page.locator('#next').click()
             self.page.wait_for_function("document.querySelector('#main-display-img').naturalWidth > 0")
         self.launch('browser').frame_locator('iframe').locator('#url-input').press('ArrowRight')
-        expect(self.page.locator('#img-counter')).to_have_text('6/6')
+        expect(self.page.locator('#img-counter')).to_have_text(f'{min(PHOTO_COUNT, 6)}/{PHOTO_COUNT}')
         self.task('imgviewer').click()
         self.page.keyboard.press('Escape')
         expect(self.win('imgviewer')).to_be_hidden()
@@ -779,7 +782,7 @@ class Desktop(unittest.TestCase):
         expect(ui.locator('#start')).to_be_visible()
         self.win('browser').locator('#close').click()
         self.launch('art3d')
-        expect(self.page.locator('#art3dicons button')).to_have_count(6)
+        expect(self.page.locator('#art3dicons button')).to_have_count(PHOTO_COUNT)
 
     def check_playback(self):
         win = self.launch('radio')
@@ -1197,6 +1200,19 @@ class Desktop(unittest.TestCase):
             expect(ui.locator('#btnPlay')).to_be_visible()
         self.assertEqual(len(set(url for url in self.requests if url.endswith('.mp3'))), 5)
 
+    def check_original_tab(self, link, name):
+        before = self.page.url
+        with self.context.expect_page() as opened:
+            link.click()
+        new_tab = opened.value
+        new_tab.wait_for_load_state()
+        self.assertEqual(new_tab.url, self.base + '3d/' + name)
+        self.assertTrue(new_tab.evaluate('window.opener === null'))
+        self.assertGreater(new_tab.locator('img').evaluate('img=>img.naturalWidth'), 0)
+        new_tab.close()
+        self.assertEqual(self.page.url, before)
+        expect(self.win('art3d')).to_be_visible()
+
     def test_album_menu(self):
         album = self.launch('art3d')
         photos = album.locator('#art3dicons button')
@@ -1235,10 +1251,7 @@ class Desktop(unittest.TestCase):
         album.locator('#select-next').click()
         expect(photos.nth(3)).to_be_focused()
         menu.first.click()
-        with self.page.expect_download(timeout=5000) as download:
-            album.locator('#download-photo').click()
-        self.assertEqual(download.value.suggested_filename, '4.jpg')
-        self.assertEqual(download.value.path().read_bytes(), (ROOT / '3d/4.jpg').read_bytes())
+        self.check_original_tab(album.locator('#download-photo'), '4.jpg')
         photos.nth(3).press('Enter')
         expect(self.win('imgviewer').locator('#winTitle')).to_contain_text('4.jpg')
         self.page.keyboard.press('Escape')
@@ -1271,27 +1284,38 @@ class Desktop(unittest.TestCase):
         self.page.locator('#context-actions').get_by_text('Restore wallpaper').click()
         self.assertEqual(desktop.evaluate('e=>e.style.backgroundImage'), '')
         menu.nth(1).click()
-        album.locator('#rotate-right').click()
-        expect(tile.locator('img')).to_have_css('rotate', '90deg')
+        album.locator('#toggle-favorite').click()
+        expect(tile).to_have_class('favorite')
+        menu.nth(1).click()
+        album.locator('#favorites-only').click()
+        expect(album.locator('#art3dicons button:visible')).to_have_count(1)
         tile.click()
         viewer = self.win('imgviewer')
         image = viewer.locator('#main-display-img')
-        expect(image).to_have_css('rotate', '90deg')
+        expect(viewer.locator('#img-counter')).to_have_text('1/1')
         expect(viewer.locator('#image-status')).to_contain_text('navigate')
         frame, photo = viewer.locator('.image-area').bounding_box(), image.bounding_box()
         self.assertGreater(photo['height'], 10)
         for start, length in [('x', 'width'), ('y', 'height')]:
             self.assertGreaterEqual(photo[start], frame[start])
             self.assertLessEqual(photo[start]+photo[length], frame[start]+frame[length])
-        self.page.keyboard.press('r')
-        expect(image).to_have_css('rotate', '180deg')
-        self.page.keyboard.press('Shift+r')
-        expect(image).to_have_css('rotate', '90deg')
+        self.page.keyboard.press('ArrowLeft')
+        expect(image).to_have_attribute('alt', '2.jpg')
         self.page.keyboard.press('Escape')
         expect(tile).to_be_focused()
-        menu.nth(1).click()
-        album.locator('#reset-rotation').click()
-        expect(tile.locator('img')).to_have_css('rotate', '0deg')
+        album.locator('#show-all').click()
+        tile.press('Control+f')
+        field = album.locator('#photo-query')
+        expect(field).to_be_focused()
+        field.fill('does not exist')
+        expect(album.locator('#album-status')).to_have_text('No matching photos.')
+        expect(album.locator('#photo-properties')).to_be_disabled()
+        self.assertIsNone(album.locator('#download-photo').get_attribute('href'))
+        field.fill('2.JPG')
+        expect(tile).to_be_visible()
+        field.press('Escape')
+        expect(album.locator('#art3dicons button:visible')).to_have_count(PHOTO_COUNT)
+        tile.focus()
         menu.nth(2).press('ArrowRight')
         expect(album.locator('#album-help')).to_be_focused()
         self.page.keyboard.press('ArrowDown')
@@ -1300,6 +1324,136 @@ class Desktop(unittest.TestCase):
         self.page.keyboard.press('Escape')
         expect(tile).to_be_focused()
 
+    def test_original_from_disk(self):
+        self.page.goto((ROOT / 'index.html').as_uri())
+        self.page.set_viewport_size({'width': 393, 'height': 852})
+        self.page.locator('fos-icon[href=art3d]').tap()
+        album = self.win('art3d')
+        album.locator('#art3dicons button').nth(2).focus()
+        album.locator('summary').first.tap()
+        with self.context.expect_page() as opened:
+            album.locator('#download-photo').tap()
+        tab = opened.value
+        tab.wait_for_load_state()
+        self.assertEqual(tab.url, (ROOT / '3d/3.jpg').as_uri())
+        self.assertGreater(tab.locator('img').evaluate('e=>e.naturalWidth'), 0)
+        tab.close()
+        expect(album).to_be_visible()
+        expect(album.locator('button[title="3.jpg"]')).to_have_attribute('aria-pressed', 'true')
+
+    def test_large_album(self):
+        # Measure actual thumbnail requests before filtering a large gallery.
+        names = [{'file': f'Đà Lạt #{i}.JPG', 'thumb': f'photo-{i}.webp'} for i in range(500)]
+        received = []
+        self.page.route('**/3d/photos.js', lambda route: route.fulfill(
+            content_type='text/javascript', body='window.albumPhotos = ' + json.dumps(names) + ';'))
+
+        def image(route):
+            received.append(route.request.url)
+            route.fulfill(path=ROOT / '3d/thumbs/1.webp')
+
+        self.page.route('**/3d/thumbs/*', image)
+        self.page.set_viewport_size({'width': 360, 'height': 640})
+        album = self.launch('art3d')
+        expect(album.locator('#art3dicons button')).to_have_count(500)
+        self.page.wait_for_function("document.querySelector('#art3dicons img').naturalWidth > 0")
+        self.page.wait_for_load_state('networkidle')
+        self.assertLess(len(received), 50)
+        print('Initial thumbnails for 500 photos:', len(received), flush=True)
+        album.locator('summary').nth(1).tap()
+        album.locator('#find-photos').tap()
+        album.locator('#photo-query').fill('da lat #499')
+        expect(album.locator('#photo-count')).to_have_text('1/500')
+        tile = album.locator('#art3dicons button:visible')
+        expect(tile).to_have_attribute('title', 'Đà Lạt #499.JPG')
+        expect(tile.locator('img')).to_have_attribute('src', '3d/thumbs/photo-499.webp')
+        path = album.locator('#download-photo').get_attribute('href')
+        self.assertTrue(path.endswith('%23499.JPG'))
+        self.assertEqual(unquote(urlsplit(path).path.split('/')[-1]), names[-1]['file'])
+        album.locator('#show-all').tap()
+        expect(album.locator('#art3dicons button:visible')).to_have_count(500)
+        self.assertTrue(album.evaluate('e=>e.scrollWidth<=e.clientWidth+1'))
+
+    def test_add_photos(self):
+        # Browser-managed temporary storage replaces only the native directory picker.
+        self.page.goto(self.base + 'tools/update-album.html')
+        self.page.evaluate("""async () => {
+            const dir = await navigator.storage.getDirectory();
+            const thumbs = await dir.getDirectoryHandle('thumbs', {create:true});
+            const put = async (folder, name, data) => {
+                const fh = await folder.getFileHandle(name, {create:true});
+                const writer = await fh.createWritable();
+                await writer.write(data);
+                await writer.close();
+            };
+            window.read = async (name, folder=dir) => (await folder.getFileHandle(name)).getFile();
+            window.showDirectoryPicker = async () => dir;
+            const img = await (await fetch('../3d/1.jpg')).blob();
+            await put(dir, 'photos.js', 'window.albumPhotos = [{"file":"first.jpg","thumb":"1.webp"}];');
+            await put(dir, 'first.jpg', img);
+            await put(thumbs, '1.webp', 'untouched');
+            await put(dir, 'Hội An #10.JPG', img);
+            await put(dir, 'Hội An #2.jpg', img);
+            await put(dir, 'invalid.png', 'not an image');
+            await put(dir, 'ignore.txt', 'a note');
+            window.check = async () => {
+                const text = await (await read('photos.js')).text();
+                const list = JSON.parse(text.slice(text.indexOf('=')+1).trim().slice(0,-1));
+                const thumb = await read(list[1].thumb, thumbs);
+                const bmp = await createImageBitmap(thumb);
+                const original = await read(list[1].file);
+                return [text, list.map(p=>p.file), original.size, thumb.type,
+                        Math.max(bmp.width,bmp.height), await (await read('1.webp', thumbs)).text()];
+            };
+        }""")
+        start = self.page.locator('#update')
+        start.click()
+        expect(self.page.locator('#result')).to_contain_text('Đã thêm 2 ảnh')
+        expect(self.page.locator('#result')).to_contain_text('invalid.png')
+        before = self.page.evaluate('check()')
+        self.assertEqual(before[1:], [['first.jpg', 'Hội An #2.jpg', 'Hội An #10.JPG'],
+                         (ROOT / '3d/1.jpg').stat().st_size, 'image/webp', 200, 'untouched'])
+        start.click()
+        expect(self.page.locator('#result')).to_contain_text('Không có ảnh mới')
+        self.assertEqual(before, self.page.evaluate('check()'))
+        self.page.evaluate("async () => (await navigator.storage.getDirectory()).removeEntry('first.jpg')")
+        start.click()
+        expect(self.page.locator('#result')).to_contain_text('thiếu ảnh gốc')
+        self.assertEqual(before, self.page.evaluate('check()'))
+        # A restricted desktop may permit thumbnails but block direct script writes.
+        self.page.evaluate("""async () => {
+            const dir = await navigator.storage.getDirectory();
+            const img = await read('Hội An #2.jpg');
+            for (const name of ['first.jpg', 'extra.jpg']) {
+                const fh = await dir.getFileHandle(name, {create:true});
+                const writer = await fh.createWritable();
+                await writer.write(img);
+                await writer.close();
+            }
+            const writeStream = FileSystemFileHandle.prototype.createWritable;
+            FileSystemFileHandle.prototype.createWritable = function() {
+                if (this.name === 'photos.js') return Promise.reject(new Error('read only'));
+                return writeStream.call(this);
+            };
+        }""")
+        start.click()
+        with self.page.expect_download() as download:
+            self.page.locator('#result a').click()
+        self.assertEqual(download.value.suggested_filename, 'photos.js')
+        self.assertIn('extra.jpg', download.value.path().read_text(encoding='utf-8'))
+        self.assertEqual(before, self.page.evaluate('check()'))
+
+    def test_album_favorites(self):
+        tile = self.launch('art3d').locator('#art3dicons button').nth(2)
+        tile.click(button='right')
+        self.page.get_by_role('menuitem', name='Add to favorites').click()
+        self.page.reload()
+        self.launch('art3d')
+        expect(tile).to_have_class('favorite')
+        tile.click(button='right')
+        self.page.get_by_role('menuitem', name='Remove from favorites').click()
+        expect(tile).not_to_have_class('favorite')
+
     def test_album_slides(self):
         album = self.launch('art3d')
         self.page.clock.install()
@@ -1307,26 +1461,26 @@ class Desktop(unittest.TestCase):
         album.locator('#slideshow').click()
         viewer = self.win('imgviewer')
         counter = viewer.locator('#img-counter')
-        expect(counter).to_have_text('1/6')
+        expect(counter).to_have_text(f'1/{PHOTO_COUNT}')
         self.page.clock.fast_forward(4100)
-        expect(counter).to_have_text('2/6')
+        expect(counter).to_have_text(f'2/{PHOTO_COUNT}')
         viewer.locator('.image-area').tap()
         expect(viewer.locator('#image-status')).to_contain_text('Paused')
         self.page.clock.fast_forward(4400)
-        expect(counter).to_have_text('2/6')
+        expect(counter).to_have_text(f'2/{PHOTO_COUNT}')
         self.page.keyboard.press('Space')
         self.page.clock.fast_forward(4100)
-        expect(counter).to_have_text('3/6')
+        expect(counter).to_have_text(f'3/{PHOTO_COUNT}')
         viewer.locator('#min').click()
         self.page.clock.fast_forward(4400)
-        expect(counter).to_have_text('3/6')
+        expect(counter).to_have_text(f'3/{PHOTO_COUNT}')
         self.task('imgviewer').click()
         self.page.clock.fast_forward(4100)
-        expect(counter).to_have_text('4/6')
+        expect(counter).to_have_text(f'4/{PHOTO_COUNT}')
         self.page.keyboard.press('Escape')
         expect(viewer).to_be_hidden()
         self.page.clock.fast_forward(4400)
-        expect(counter).to_have_text('4/6')
+        expect(counter).to_have_text(f'4/{PHOTO_COUNT}')
 
     def test_copy_fallback(self):
         self.page.evaluate("Object.defineProperty(navigator, 'clipboard', {value: undefined})")
@@ -1334,7 +1488,7 @@ class Desktop(unittest.TestCase):
         album.locator('#art3dicons button').last.focus()
         album.locator('summary').nth(1).click()
         album.locator('#copy-name').click()
-        expect(album.locator('#manual-copy input')).to_have_value('comic.jpg')
+        expect(album.locator('#manual-copy input')).to_have_value(ALBUM[-1]['file'])
         expect(album.locator('#manual-copy')).to_be_visible()
         self.page.keyboard.press('Escape')
         expect(album.locator('#manual-copy')).to_be_hidden()
@@ -1439,9 +1593,7 @@ class Desktop(unittest.TestCase):
         self.assertEqual(desktop.evaluate('e=>e.style.backgroundImage'), '')
         photo.click(button='right')
         expect(menu).to_be_visible()
-        with self.page.expect_download(timeout=5000) as download:
-            menu.get_by_text('Save image as…').click()
-        self.assertEqual(download.value.suggested_filename, '3.jpg')
+        self.check_original_tab(menu.get_by_text('Save image as…'), '3.jpg')
         photo.click(button='right')
         menu.get_by_text('Open 3.jpg').click()
         viewer = self.win('imgviewer')
@@ -1482,7 +1634,7 @@ class Desktop(unittest.TestCase):
         expect(self.win('imgviewer')).to_be_hidden()
         expect(self.page.locator('#context-actions')).to_be_hidden()
         album.locator('#art3dicons button').last.tap()
-        expect(self.win('imgviewer').locator('#img-counter')).to_have_text('6/6')
+        expect(self.win('imgviewer').locator('#img-counter')).to_have_text(f'{PHOTO_COUNT}/{PHOTO_COUNT}')
 
     def test_viewer_swipes(self):
         session = self.context.new_cdp_session(self.page)
@@ -1518,22 +1670,22 @@ class Desktop(unittest.TestCase):
         for width, height in [(375,667), (667,375), (768,1024), (1280,800)]:
             self.page.set_viewport_size(dict(width=width, height=height))
             gesture(-90)
-            expect(counter).to_have_text('2/6')
+            expect(counter).to_have_text(f'2/{PHOTO_COUNT}')
             expect(status).to_contain_text('Paused')
             gesture(90)
-            expect(counter).to_have_text('1/6')
+            expect(counter).to_have_text(f'1/{PHOTO_COUNT}')
             gesture(80)
-            expect(counter).to_have_text('6/6')
+            expect(counter).to_have_text(f'{PHOTO_COUNT}/{PHOTO_COUNT}')
             gesture(-90)
-            expect(counter).to_have_text('1/6')
+            expect(counter).to_have_text(f'1/{PHOTO_COUNT}')
         for args in [(-22,), (-45,80), (-90,0,True), (-50,0,False,True)]:
             gesture(*args)
-            expect(counter).to_have_text('1/6')
+            expect(counter).to_have_text(f'1/{PHOTO_COUNT}')
             expect(status).to_contain_text('Paused')
         area.tap()
         expect(status).to_contain_text('Slide show')
         viewer.locator('#next').tap()
-        expect(counter).to_have_text('2/6')
+        expect(counter).to_have_text(f'2/{PHOTO_COUNT}')
 
     def test_responsive_windows(self):
         self.page.evaluate("""() => {
@@ -1541,6 +1693,9 @@ class Desktop(unittest.TestCase):
                 w.open();
                 w.querySelector('.game-placeholder button')?.click();
             }
+        }""")
+        self.page.locator('#art3dicons button').first.wait_for(state='attached')
+        self.page.evaluate("""() => {
             document.querySelector('#art3dicons button').click();
             document.querySelector('fos-window[name=browser]').open();
         }""")
@@ -1710,10 +1865,10 @@ class Desktop(unittest.TestCase):
         self.launch('art3d')
         tile = self.page.locator('#art3dicons button').last
         tile.hover()
-        expect(self.win('art3d').locator('#winTitle')).to_have_text('comic.jpg')
+        expect(self.win('art3d').locator('#winTitle')).to_have_text(ALBUM[-1]['file'])
         tile.click()
         self.assertIsNone(self.win('imgviewer').get_attribute('title'))
-        expect(self.win('imgviewer').locator('#winTitle')).to_contain_text('comic.jpg')
+        expect(self.win('imgviewer').locator('#winTitle')).to_contain_text(ALBUM[-1]['file'])
 
     def test_about_fixed_and_no_selection(self):
         win = self.launch('aboutme')

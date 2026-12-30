@@ -1,6 +1,11 @@
 function setupAlbum(desktop) {
   'use strict';
-  const names = ['1.jpg', '2.jpg', '3.jpg', '4.jpg', 'new-me.jpg', 'comic.jpg'];
+  const names = [];
+  const searchKeys = [];
+  const favorites = new Set();
+  const storageKey = 'win95.album.favorites.v1';
+  let visible = [];
+  let loading = false;
   const album = desktop.querySelector('[name="art3d"]');
   const viewer = desktop.querySelector('[name="imgviewer"]');
   const gallery = album.querySelector('#art3dicons');
@@ -12,8 +17,11 @@ function setupAlbum(desktop) {
   const image = viewer.querySelector('#main-display-img');
   const info = viewer.querySelector('#image-status');
   const tiles = [];
-  const rotations = names.map(() => 0);
-  const reset = album.querySelector('#reset-rotation');
+  const search = album.querySelector('#album-search');
+  const query = album.querySelector('#photo-query');
+  const favorite = album.querySelector('#toggle-favorite');
+  const only = album.querySelector('#favorites-only');
+  const actions = bar.querySelectorAll('#toggle-favorite, #photo-properties, #copy-name, #select-next, #slideshow');
   const restore = album.querySelector('#restore-wallpaper');
   const slideArea = viewer.querySelector('.image-area');
   let slideShow = false;
@@ -31,19 +39,101 @@ function setupAlbum(desktop) {
     describe(photo ? tiles.indexOf(photo) : selected);
   }
 
+  const original = (index) => '3d/' + encodeURIComponent(names[index]);
+  const normalize = (name) => name.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd');
+  const favoriteLabel = (name) => favorites.has(name) ? 'Remove from favorites' : 'Add to favorites';
+  const favoritesOnly = () => only.getAttribute('aria-pressed') === 'true';
+
   function describe(index) {
-    status.classList.remove('feedback');
-    status.textContent = names[index] + '  ·  ' + (index + 1) + ' of ' + names.length;
+    status.classList.toggle('feedback', index < 0);
+    status.textContent = index < 0 ? 'No matching photos.' :
+      names[index] + '  ·  ' + (visible.indexOf(index) + 1) + ' of ' + visible.length;
   }
 
   function select(index) {
-    selected = (index + names.length) % names.length;
-    save.href = '3d/' + names[selected];
-    save.download = names[selected];
-    reset.disabled = rotations[selected] === 0;
+    tiles[selected]?.setAttribute('aria-pressed', 'false');
+    selected = index;
+    tiles[index]?.setAttribute('aria-pressed', 'true');
+    if (index >= 0) save.href = original(index);
+    else save.removeAttribute('href');
+    for (const action of actions) action.disabled = index < 0;
+    favorite.textContent = favoriteLabel(names[index]);
     copyField.hidden = true;
-    tiles.forEach((tile, i) => tile.setAttribute('aria-pressed', String(i === selected)));
-    describe(selected);
+    describe(index);
+  }
+
+  function adjacent(index, step) {
+    return visible[(visible.indexOf(index) + step + visible.length) % visible.length];
+  }
+
+  function filter() {
+    const text = normalize(query.value.trim());
+    const starred = favoritesOnly();
+    visible = [];
+    tiles.forEach((tile, i) => {
+      tile.hidden = (starred && !favorites.has(names[i])) || !searchKeys[i].includes(text);
+      if (!tile.hidden) visible.push(i);
+    });
+    search.querySelector('output').textContent = (starred ? '★ ' : '') + visible.length + '/' + names.length;
+    album.caption = album.dataset.label;
+    select(visible.includes(selected) ? selected : (visible[0] ?? -1));
+    if (viewer.isOpen) {
+      if (!visible.length) viewer.close();
+      else if (!visible.includes(viewing)) show(selected);
+      else updateCounter();
+    }
+  }
+
+  function toggleFavorite() {
+    const name = names[selected];
+    if (!name) return;
+    if (favorites.has(name)) favorites.delete(name);
+    else favorites.add(name);
+    try {
+      localStorage.setItem(storageKey, JSON.stringify([...favorites]));
+    } catch {
+      // Private browsing can limit favorites to this session.
+    }
+    tiles[selected].classList.toggle('favorite', favorites.has(name));
+    filter();
+  }
+
+  function findPhotos() {
+    dismissMenus();
+    help.hidden = true;
+    gallery.hidden = false;
+    copyField.hidden = true;
+    search.hidden = false;
+    query.focus();
+    query.select();
+  }
+
+  function clearFilters() {
+    query.value = '';
+    only.setAttribute('aria-pressed', 'false');
+    search.hidden = true;
+    filter();
+    dismissHelp();
+  }
+
+  album.querySelector('#find-photos').onclick = findPhotos;
+  album.querySelector('#show-all').onclick = clearFilters;
+  query.oninput = filter;
+  search.onsubmit = (event) => {
+    event.preventDefault();
+    tiles[selected]?.focus();
+  };
+  favorite.onclick = toggleFavorite;
+  only.onclick = () => {
+    only.setAttribute('aria-pressed', String(!favoritesOnly()));
+    help.hidden = true;
+    gallery.hidden = false;
+    search.hidden = !favoritesOnly() && !query.value;
+    filter();
+  };
+
+  function updateCounter() {
+    viewer.querySelector('#img-counter').textContent = visible.indexOf(viewing) + 1 + '/' + visible.length;
   }
 
   function show(index) {
@@ -51,12 +141,11 @@ function setupAlbum(desktop) {
     viewing = selected;
     const name = names[viewing];
     info.textContent = 'Loading…';
-    image.src = '3d/' + name;
+    image.src = original(viewing);
     image.alt = name;
-    applyRotation();
+    updateCounter();
     scheduleSlide();
     viewer.caption = 'Image Viewer - ' + name;
-    viewer.querySelector('#img-counter').textContent = viewing + 1 + '/' + names.length;
   }
 
   function openPhoto(index, asSlides = false) {
@@ -67,23 +156,10 @@ function setupAlbum(desktop) {
     viewer.open();
   }
 
-  function applyRotation() {
-    image.style.rotate = rotations[viewing] + 'deg';
-    image.classList.toggle('sideways', rotations[viewing] % 180 !== 0);
-  }
-
-  // The rotation is a viewing preference. Keep the download and wallpaper unmodified.
-  function rotate(index, degrees) {
-    rotations[index] = (rotations[index] + degrees + 360) % 360;
-    tiles[index].querySelector('img').style.rotate = rotations[index] + 'deg';
-    reset.disabled = rotations[selected] === 0;
-    if (viewer.isOpen && viewing === index) applyRotation();
-  }
-
   function scheduleSlide() {
     clearTimeout(slideTimer);
-    if (slideShow && !paused && viewer.hasAttribute('active') && !document.hidden) {
-      slideTimer = setTimeout(() => show(viewing + 1), 4000);
+    if (visible.length > 1 && slideShow && !paused && viewer.hasAttribute('active') && !document.hidden) {
+      slideTimer = setTimeout(() => show(adjacent(viewing, 1)), 4000);
     }
   }
 
@@ -107,14 +183,39 @@ function setupAlbum(desktop) {
   desktop.addEventListener('fos-focus', scheduleSlide);
   document.addEventListener('visibilitychange', scheduleSlide);
 
-  function createTile(name, index) {
+  // Bound thumbnail work to the gallery, even on browsers that preload
+  // several screens of lazy images. Stop observing each tile after first use.
+  const previews = window.IntersectionObserver && new IntersectionObserver((entries, observer) => {
+    for (const { target, isIntersecting } of entries) {
+      if (!isIntersecting) continue;
+      observer.unobserve(target);
+      target.src = target.dataset.src;
+      delete target.dataset.src;
+    }
+  }, { root: gallery, rootMargin: '160px 0px' });
+
+  function createTile({ file: name, thumb: preview }, index) {
+    names.push(name);
+    searchKeys.push(normalize(name));
     const tile = document.createElement('button');
     tile.title = name;
+    tile.classList.toggle('favorite', favorites.has(name));
+    tile.setAttribute('aria-pressed', 'false');
     tile.setAttribute('aria-label', name);
     const thumb = new Image();
     thumb.alt = '';
     thumb.title = name;
-    thumb.src = '3d/thumbs/' + name.replace(/\.jpg$/, '.webp');
+    thumb.loading = 'lazy';
+    thumb.decoding = 'async';
+    thumb.onerror = () => {
+      thumb.onerror = null;
+      thumb.src = original(index);
+    };
+    const path = '3d/thumbs/' + encodeURIComponent(preview);
+    if (previews) {
+      thumb.dataset.src = path;
+      previews.observe(thumb);
+    } else thumb.src = path;
     const label = document.createElement('span');
     label.textContent = name;
     tile.append(thumb, label);
@@ -133,16 +234,46 @@ function setupAlbum(desktop) {
       const delta = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[event.key];
       if (!delta) return;
       event.preventDefault();
-      tiles[(index + delta + names.length) % names.length].focus();
+      tiles[adjacent(index, delta)].focus();
     };
     tiles.push(tile);
-    gallery.append(tile);
+    return tile;
   }
 
   album.addEventListener('fos-open', () => {
     album.caption = album.dataset.label;
-    if (!tiles.length) names.forEach(createTile);
-    select(selected);
+    if (tiles.length) {
+      select(selected);
+      return;
+    }
+    if (loading) return;
+    loading = true;
+    select(-1);
+    status.textContent = 'Loading photos…';
+    // A separate classic script also works when index.html is opened from disk.
+    const list = document.createElement('script');
+    list.src = '3d/photos.js';
+    list.onload = list.onerror = () => {
+      loading = false;
+      list.remove();
+      if (!Array.isArray(window.albumPhotos)) {
+        status.textContent = 'Photo list unavailable. Reopen My Album to retry.';
+        return;
+      }
+      try {
+        const saved = JSON.parse(localStorage.getItem(storageKey));
+        if (Array.isArray(saved)) saved.forEach((name) => favorites.add(name));
+      } catch {
+        // Browsers can disable storage for local files.
+      }
+      const batch = document.createDocumentFragment();
+      window.albumPhotos.forEach((entry, index) => {
+        batch.append(createTile(entry, index));
+      });
+      gallery.append(batch);
+      filter();
+    };
+    document.head.append(list);
   });
 
   function dismissMenus() {
@@ -155,7 +286,7 @@ function setupAlbum(desktop) {
     gallery.classList.toggle('list', list);
     album.querySelector('#list-mode').setAttribute('aria-pressed', String(list));
     album.querySelector('#thumb-mode').setAttribute('aria-pressed', String(!list));
-    tiles[selected].focus();
+    tiles[selected]?.focus();
   }
 
   function showPanel(id) {
@@ -170,7 +301,8 @@ function setupAlbum(desktop) {
   function properties() {
     showPanel('album-properties');
     const name = names[selected];
-    help.querySelector('#property-name').textContent = name + ' · JPEG';
+    const type = name.split('.').pop().toUpperCase();
+    help.querySelector('#property-name').textContent = name + ' · ' + (type === 'JPG' ? 'JPEG' : type);
     const size = help.querySelector('#property-size');
     size.textContent = 'Reading dimensions…';
     const source = new Image();
@@ -182,13 +314,13 @@ function setupAlbum(desktop) {
     source.onerror = () => {
       if (source === propertiesImage) size.textContent = 'Image unavailable.';
     };
-    source.src = '3d/' + name;
+    source.src = original(selected);
   }
 
   function dismissHelp() {
     help.hidden = true;
     gallery.hidden = false;
-    tiles[selected].focus();
+    tiles[selected]?.focus();
   }
 
   const menus = [...bar.querySelectorAll('details')];
@@ -196,7 +328,7 @@ function setupAlbum(desktop) {
     dismissMenus();
     const menu = menus[(index + menus.length) % menus.length];
     menu.open = true;
-    menu.querySelector('button:enabled, a').focus();
+    menu.querySelector('button:enabled, a[href]').focus();
   }
   bar.addEventListener('keydown', (event) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
@@ -207,7 +339,7 @@ function setupAlbum(desktop) {
       openMenu(menus.indexOf(menu) + (key === 'ArrowLeft' ? -1 : 1));
     } else if (key === 'ArrowUp' || key === 'ArrowDown') {
       menu.open = true;
-      const items = [...menu.querySelectorAll('button:enabled, a')];
+      const items = [...menu.querySelectorAll('button:enabled, a[href]')];
       const i = items.indexOf(event.target);
       const next = key === 'ArrowUp' ? (i < 0 ? -1 : i - 1) : i + 1;
       items[(next + items.length) % items.length].focus();
@@ -234,6 +366,11 @@ function setupAlbum(desktop) {
     copyField.hidden = true;
   });
   album.addEventListener('keydown', (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') {
+      event.preventDefault();
+      findPhotos();
+      return;
+    }
     if (event.ctrlKey || event.metaKey || (event.target.matches('input') && event.key !== 'Escape'))
       return;
     const key = event.key.toLowerCase();
@@ -241,6 +378,11 @@ function setupAlbum(desktop) {
     if (event.altKey && index !== -1) openMenu(index);
     else if (key === 'f1') showPanel('album-guide');
     else if (key === 'escape') {
+      if (!search.hidden && help.hidden && copyField.hidden && !bar.querySelector('details[open]')) {
+        event.preventDefault();
+        clearFilters();
+        return;
+      }
       dismissMenus();
       copyField.hidden = true;
       dismissHelp();
@@ -253,21 +395,18 @@ function setupAlbum(desktop) {
   function setWallpaper(photo) {
     const index = tiles.indexOf(photo);
     if (index < 0) return;
-    desktop.style.backgroundImage = 'url("3d/' + names[index] + '")';
+    desktop.style.backgroundImage = 'url("' + original(index) + '")';
     restore.disabled = false;
   }
   restore.onclick = () => {
     desktop.style.removeProperty('background-image');
     restore.disabled = true;
   };
-  album.querySelector('#rotate-left').onclick = () => rotate(selected, -90);
-  album.querySelector('#rotate-right').onclick = () => rotate(selected, 90);
-  reset.onclick = () => rotate(selected, -rotations[selected]);
   album.querySelector('#slideshow').onclick = () => openPhoto(selected, true);
   album.querySelector('#close-album').onclick = () => album.close();
   album.querySelector('#select-next').onclick = () => {
     dismissHelp();
-    tiles[(selected + 1) % tiles.length].focus();
+    tiles[adjacent(selected, 1)].focus();
   };
   album.querySelector('#copy-name').onclick = async () => {
     const name = names[selected];
@@ -293,8 +432,8 @@ function setupAlbum(desktop) {
   image.onerror = () => {
     info.textContent = 'Image unavailable. Try another image.';
   };
-  viewer.querySelector('#previous').onclick = () => show(viewing - 1);
-  viewer.querySelector('#next').onclick = () => show(viewing + 1);
+  viewer.querySelector('#previous').onclick = () => show(adjacent(viewing, -1));
+  viewer.querySelector('#next').onclick = () => show(adjacent(viewing, 1));
   viewer.addEventListener('fos-close', () => {
     slideShow = false;
     clearTimeout(slideTimer);
@@ -302,7 +441,6 @@ function setupAlbum(desktop) {
   });
   viewer.addEventListener('keydown', (event) => {
     if (!viewer.hasAttribute('active') || event.ctrlKey || event.metaKey || event.altKey) return;
-    if (event.key.toLowerCase() === 'r') rotate(viewing, event.shiftKey ? -90 : 90);
     if (slideShow && event.key === ' ') {
       event.preventDefault();
       if (!event.repeat) toggleSlides();
@@ -311,8 +449,8 @@ function setupAlbum(desktop) {
       viewer.close();
       if (album.hasAttribute('active') && !gallery.hidden) tiles[viewing].focus();
     }
-    if (event.key === 'ArrowLeft') show(viewing - 1);
-    if (event.key === 'ArrowRight') show(viewing + 1);
+    if (event.key === 'ArrowLeft') show(adjacent(viewing, -1));
+    if (event.key === 'ArrowRight') show(adjacent(viewing, 1));
   });
-  return { setWallpaper };
+  return { setWallpaper, favoriteLabel, toggleFavorite };
 }

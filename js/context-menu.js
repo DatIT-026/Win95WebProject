@@ -21,6 +21,7 @@ function setupContextMenu(desktop, refreshDesktop, album) {
       return [
         ['Open ' + photo.title, () => photo.click()],
         ['Save image as…', trigger('download-photo')],
+        [album.favoriteLabel(photo.title), album.toggleFavorite],
         ['Copy file name', trigger('copy-name')],
         ['Set as wallpaper', () => album.setWallpaper(photo)],
         ['Slide show', trigger('slideshow')],

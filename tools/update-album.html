@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cập nhật My Album</title>
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; padding: 7vh 12px; background: teal; font: 14px/1.5 Arial, sans-serif }
+    main, button { border: 2px solid; border-color: white #222 #222 white; background: silver }
+    main { margin: auto; max-width: 540px; padding: 3px; box-shadow: 4px 4px #0006 }
+    h1 { margin: 0; padding: 2px 8px; background: navy; color: white; font-size: 16px }
+    section { padding: 0 16px 16px }
+    ol { padding-left: 22px }
+    li { margin-bottom: 6px }
+    button { padding: 5px 14px; font: inherit; cursor: pointer }
+    button:active { border-color: #222 white white #222 }
+    button:focus-visible { outline: 1px dotted black; outline-offset: -5px }
+    output { display: block; background: white; white-space: pre-wrap; overflow-wrap: anywhere;
+      margin-top: 12px; padding: 8px; border: 2px inset white; max-height: 40vh; overflow: auto }
+    code { font-weight: bold }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>My Album · Thêm ảnh</h1>
+    <section>
+      <ol>
+        <li>Chép ảnh mới vào <code>Win95WebProject/3d</code> với tên riêng. Giữ nguyên các ảnh cũ.</li>
+        <li>Chọn thư mục <code>3d</code> bên dưới và cho phép lưu thay đổi.</li>
+        <li>Khi hoàn tất, tải lại trang desktop. Để cập nhật GitHub, commit cả thư mục <code>3d</code>.</li>
+      </ol>
+      <p>Chấp nhận JPG, JPEG, PNG, WebP, GIF và AVIF. Công cụ chỉ tạo ảnh nhỏ trong
+        <code>thumbs</code> và cập nhật <code>photos.js</code>. Ảnh gốc được giữ nguyên trên máy.</p>
+      <button id="update" type="button">Chọn thư mục 3d và cập nhật…</button>
+      <output id="result" aria-live="polite">Chưa chọn thư mục.</output>
+    </section>
+  </main>
+  <script>
+    'use strict';
+    const button = document.querySelector('#update');
+    const result = document.querySelector('#result');
+    const prefix = 'window.albumPhotos = ';
+    let pendingDownload;
+    if (!window.showDirectoryPicker) {
+      button.disabled = true;
+      result.textContent = 'Hãy mở file này bằng Edge hoặc Chrome trên máy tính.';
+    }
+
+    async function write(handle, data) {
+      const writer = await handle.createWritable();
+      try {
+        await writer.write(data);
+        await writer.close();
+      } catch (error) {
+        await writer.abort().catch(() => {});
+        throw error;
+      }
+    }
+
+    async function thumbnail(file) {
+      const bitmap = await createImageBitmap(file);
+      try {
+        const ratio = Math.min(1, 200 / Math.max(bitmap.width, bitmap.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(bitmap.width * ratio));
+        canvas.height = Math.max(1, Math.round(bitmap.height * ratio));
+        const context = canvas.getContext('2d');
+        context.imageSmoothingQuality = 'high';
+        context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        const webp = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', 0.82));
+        if (webp?.type !== 'image/webp') throw new Error('Không tạo được ảnh WebP.');
+        return webp;
+      } finally {
+        bitmap.close();
+      }
+    }
+
+    async function update(folder) {
+      const manifest = await folder.getFileHandle('photos.js');
+      const thumbs = await folder.getDirectoryHandle('thumbs');
+      const before = await (await manifest.getFile()).text();
+      const invalid = 'Danh sách photos.js không đúng định dạng. Hãy kiểm tra lại thư mục 3d.';
+      if (!before.startsWith(prefix)) throw new Error(invalid);
+      const photos = JSON.parse(before.slice(prefix.length).trim().replace(/;$/, ''));
+      const valid = name => typeof name === 'string' && name && !/[/\\]/.test(name);
+      if (!Array.isArray(photos) || !photos.every(p => valid(p?.file) && valid(p?.thumb))) {
+        throw new Error(invalid);
+      }
+
+      const files = new Map();
+      for await (const [name, handle] of folder.entries()) {
+        if (handle.kind === 'file' && /\.(jpe?g|png|webp|gif|avif)$/i.test(name)) files.set(name, handle);
+      }
+      const missing = photos.filter(p => !files.has(p.file));
+      if (missing.length) {
+        throw new Error('Chưa cập nhật vì thiếu ảnh gốc. Hãy khôi phục ' + missing.map(p => p.file).join(', '));
+      }
+      const existing = new Set(photos.map(p => p.file));
+      const used = new Set(photos.map(p => p.thumb.toLowerCase()));
+      for await (const name of thumbs.keys()) used.add(name.toLowerCase());
+      const added = [...files.keys()].filter(name => !existing.has(name))
+        .sort(new Intl.Collator('vi', { numeric: true }).compare);
+      const skipped = [];
+      let next = photos.length + 1;
+      for (const [i, file] of added.entries()) {
+        result.textContent = 'Đang xử lý ' + (i + 1) + '/' + added.length + ' · ' + file;
+        const original = await files.get(file).getFile();
+        let data;
+        try {
+          data = await thumbnail(original);
+        } catch {
+          skipped.push(file);
+          continue;
+        }
+        let thumb;
+        do { thumb = 'photo-' + next++ + '.webp'; } while (used.has(thumb));
+        await write(await thumbs.getFileHandle(thumb, { create: true }), data);
+        photos.push({ file, thumb });
+      }
+      const count = added.length - skipped.length;
+      if (count) {
+        if (before !== await (await manifest.getFile()).text()) {
+          throw new Error('Danh sách vừa thay đổi ở cửa sổ khác. Hãy chạy lại.');
+        }
+        const content = prefix + JSON.stringify(photos, null, 2) + ';\n';
+        try {
+          await write(manifest, content);
+        } catch {
+          // Some desktop policies prevent writing a script directly.
+          const link = document.createElement('a');
+          pendingDownload = URL.createObjectURL(new Blob([content], { type: 'text/javascript' }));
+          link.href = pendingDownload;
+          link.download = 'photos.js';
+          link.textContent = 'Tải photos.js';
+          result.replaceChildren('Đã tạo ảnh nhỏ nhưng chưa ghi được danh sách. ', link,
+            ' rồi chép đè file cùng tên trong 3d.',
+            skipped.length ? '\nKhông đọc được ' + skipped.join(', ') : '');
+          return;
+        }
+      }
+      result.textContent = (count ? 'Đã thêm ' + count + ' ảnh.' : 'Không có ảnh mới hợp lệ.') +
+        ' Tổng cộng ' + photos.length + ' ảnh.' +
+        (skipped.length ? '\nKhông đọc được ' + skipped.join(', ') : '');
+    }
+
+    button.onclick = async () => {
+      button.disabled = true;
+      try {
+        const folder = await window.showDirectoryPicker({ mode: 'readwrite' });
+        if (pendingDownload) URL.revokeObjectURL(pendingDownload);
+        await update(folder);
+      } catch (error) {
+        result.textContent = error.name === 'AbortError' ? 'Đã hủy.' :
+          error.name === 'NotFoundError' ? 'Hãy chọn đúng thư mục 3d chứa photos.js và thumbs.' :
+          error.name === 'NotAllowedError' ? 'Cần quyền ghi vào thư mục 3d để lưu cập nhật.' :
+          'Chưa cập nhật danh sách. ' + error.message;
+      } finally {
+        button.disabled = false;
+      }
+    };
+  </script>
+</body>
+</html>
