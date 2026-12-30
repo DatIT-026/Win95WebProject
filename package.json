@@ -1,0 +1,9 @@
+{
+  "name": "win95-web-project",
+  "version": "1.8.0",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "test": "node --test tests/navigation.test.js"
+  }
+}
