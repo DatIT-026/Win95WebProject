@@ -135,35 +135,43 @@ fos-bar {
   display: none;
   position: absolute;
   bottom: 100%;
-  left: 10px;
-  padding: 3px;
+  left: 11px;
+  /* Classic content width: 150px title + 2 × 8px padding − 2 × 2px margins. */
+  box-sizing: content-box;
+  width: min(162px, calc(100vw - 2em - 24px));
+  padding: 1em;
+  border: 1px solid black;
+  border-bottom: 0;
   background: var(--surface);
-  min-width: 190px;
-  max-height: calc(100dvh - var(--bar));
+  max-height: calc(100dvh - var(--bar) - 2em - 1px);
   overflow: auto;
-  box-shadow:
-    var(--raised),
-    2px 2px 0 #0005;
 }
 .menu-list strong {
   display: block;
   background: linear-gradient(to right, #000080, #1084d0);
   color: white;
   padding: 4px 8px;
+  margin: -2px -2px 0;
+}
+.menu-list hr {
+  border: 0;
+  border-top: 1px solid gray;
+  border-bottom: 1px solid white;
+  margin: 2px 0;
 }
 fos-menu[visible] .menu-list {
   display: block;
 }
 fos-menu-item {
-  display: flex;
-  gap: 12px;
-  align-items: center;
+  display: block;
   padding: 4px 8px;
   cursor: pointer;
 }
 fos-menu-item img {
-  width: 26px;
-  height: 26px;
+  max-width: 32px;
+  max-height: 32px;
+  margin-right: 10px;
+  vertical-align: middle;
   object-fit: contain;
 }
 fos-menu-item:hover,
@@ -1014,9 +1022,6 @@ fos-window::part(top) {
   #all-tasks {
     min-width: 36px;
     font-size: 13px;
-  }
-  .menu-list {
-    min-width: min(190px, 95vw);
   }
   .viewer-toolbar {
     gap: 6px;

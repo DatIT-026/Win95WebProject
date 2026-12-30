@@ -138,7 +138,9 @@
           const items = [...this.querySelectorAll('fos-menu-item')];
           const delta = e.key === 'ArrowUp' ? -1 : 1;
           const current = items.indexOf(document.activeElement);
-          items[current < 0 ? 0 : (current + delta + items.length) % items.length]?.focus();
+          // Moving up from Start enters at the bottom, even on a short screen.
+          const next = current < 0 ? (delta < 0 ? -1 : 0) : (current + delta) % items.length;
+          items.at(next)?.focus();
         }
       };
     }
@@ -146,7 +148,9 @@
       return this.hasAttribute('visible');
     }
     set visible(value) {
+      const opening = value && !this.visible;
       this.toggleAttribute('visible', value);
+      if (opening) this.querySelector('.menu-list').scrollTop = 0;
       this.setAttribute('aria-expanded', String(value));
     }
   }
