@@ -1,0 +1,81 @@
+# Release and maintenance guide
+
+Run the commands from the repository root. The desktop is a static site. Python and Node are development tools only. The offline ZIP can be opened without either tool.
+
+## 1. Review the changes
+
+The base is `cc2c86bb41fc21387cd87b78543f5af42bd2bec1`, the 1.7.2.0 snapshot. Review the branch in order. The change sets group related work by responsibility. Only the final commit identifies the official release. The labels apply to commit subjects.
+
+```sh
+git status --short
+git log --reverse --oneline cc2c86b..HEAD
+git diff --stat cc2c86b..HEAD
+git diff --check cc2c86b..HEAD
+```
+
+Review the six album originals, their previews, portrait, icons, five MP3s and third-party notices. Use this command to check that the original Radio effects and renderer have no changes.
+
+```sh
+git diff --exit-code cc2c86b HEAD -- "app/radio/js/Animation*.js" app/radio/js/main.js app/radio/radio-file
+```
+
+## 2. Verify the checkout
+
+Use Node 22 or later and Python 3.10 or later. The reference environment is recorded in [verification](verification.md). A Python virtual environment keeps Playwright separate from application files.
+
+```sh
+python -m venv .venv
+```
+
+Activate with `.venv\Scripts\Activate.ps1` in PowerShell or `source .venv/bin/activate` in Bash. Then run the checks.
+
+```sh
+python -m pip install -r tests/requirements.txt
+python -m playwright install chromium firefox webkit
+python tools/prepare_local_radio.py
+npm test
+python tests/test_desktop.py
+python tests/test_desktop.py --layout chromium
+python tests/test_desktop.py --layout firefox
+python tests/test_desktop.py --layout webkit
+python tests/test_desktop.py --firefox-touch
+python tests/measure_startup.py
+```
+
+The [pull request workflow](../.github/workflows/checks.yml) runs the Node and Chromium suites and tests the packaged release. Run the additional layout and Firefox checks locally. For a manual web check, serve the repository with `python -m http.server 8000 --bind 127.0.0.1`.
+
+## 3. Build the portable release
+
+```sh
+python tools/build_release.py
+python tests/test_release.py
+```
+
+The builder needs only the Python standard library. It creates `dist/Win95WebProject-1.8-Offline.zip` with a single `Win95WebProject/` root. The archive contains runtime files, photos, thumbnails, MP3s and local playback wrappers. All three license notices remain in comments in the entry page. The builder reads the current catalog and playlist and generates wrappers directly from the MP3s. It does not depend on earlier generated files.
+
+The package test extracts the archive to a temporary path with spaces, compares source and packaged bytes, checks playback copies and launches Chromium with the network disabled. It exercises all six shortcuts and five tracks. Keep the ZIP outside the tracked source tree.
+
+### Manual acceptance
+
+- Extract the entire archive and open `index.html` from disk. Check that the desktop, album, profile, PC Care, Browser home and game launcher work offline. Play and minimize Radio.
+- On a phone and tablet, check both orientations. Scroll a long menu, swipe photos, open a context menu and switch back to Radio.
+- With connectivity, try an itch.io game, a permitted HTTPS preview, the Lucky language picker and Train Ride. Check the external link when a site refuses to embed.
+- Open the deployed project path after publication. Verify relative assets, visible release number, playback and all six Start entries.
+
+## 4. Publish after review
+
+Use a feature branch so the existing default branch remains available during review. If the branch is named `review/1.8`, publish that branch only when ready.
+
+```sh
+git fetch origin
+git log --oneline HEAD..origin/main
+git push --set-upstream origin review/1.8
+```
+
+If the log lists new work on main, reconcile it on the review branch and rerun verification. Open a pull request against `main`, review the individual commits and check the workflow result. Choose **Create a merge commit** to preserve the existing commit history. A fast-forward also preserves it when permitted. Avoid squashing this sequence.
+
+The site entry point is at the repository root. For a branch-based Pages deployment, select the reviewed branch and its root directory. The offline ZIP is a separate download. Distribute the verified archive when ready. A standard source archive omits the generated playback copies.
+
+## Recovery
+
+Keep the last verified ZIP and record the merge commit. If deployment fails, reproduce the failure on the same revision. Revert the specific change or the reviewed merge through a new branch and run the checks again. Preserve published history.

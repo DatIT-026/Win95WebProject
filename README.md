@@ -1,83 +1,51 @@
 # Win95 Web Project 1.8
 
-**An interactive desktop portfolio by Ha Nguyen Tien Dat** · Personal project · Frontend developer
+[Live desktop](https://datit-026.github.io/Win95WebProject/) · [Case study](docs/case-study.html) · [Requirements](docs/requirements.md) · [Architecture](docs/architecture.md) · [Test results](docs/verification.md) · [Release guide](docs/release.md)
 
-[Live site](https://datit-026.github.io/Win95WebProject/) · [Functional specification](docs/requirements.md) · [QA results](docs/verification.md) · [Architecture](docs/architecture.md)
+Ha Nguyen Tien Dat’s personal portfolio runs as a Windows 95-style desktop in a browser. Start a song, open a photo, then switch back to Radio. The song keeps playing. Close Radio and reopen it to start a new session. That distinction between switching and closing drives the window manager.
 
-The live site follows the deployed branch. To run a fresh checkout, use the local server command below. The portable ZIP can also be opened directly from disk. The six shortcuts are **PC Care**, **About**, **Games**, **Radio**, **Images** and **Browser**. No build or package installation is required.
+## Run it
 
-## Try 1.8
+| What you have | What to do |
+| --- | --- |
+| Offline release | Extract **Win95WebProject-1.8-Offline.zip** in full and open **Win95WebProject/index.html**. Keep the folders together. |
+| Source checkout | From the repository root, run `python -m http.server 8000 --bind 127.0.0.1` and visit [localhost](http://127.0.0.1:8000/). |
+| Source checkout without a server | Run `python tools/prepare_local_radio.py` once for local audio visualization, then open `index.html`. |
 
-- Right-click or hold empty desktop space and choose **Refresh**. With the desktop or a desktop shortcut focused, F5 does the same. This retries icons, checks window bounds and updates the clock. Music, game frames, wallpaper and icon positions survive. Use **Arrange icons** to reset the grid.
-- In Browser, open [Train Ride](https://datit-026.github.io/Train-Ride-Online-Demo/). Click inside the scene to look around. Press Esc to release the pointer.
-- In Images, click a photo or press Enter to open it. Right-click or hold the photo and choose **Set as wallpaper**. **File → Save original as…** opens the full image in a separate tab so you can save it without leaving the album. File also shows dimensions and restores the desktop background. **Edit** finds photos by filename, marks favorites and filters the collection. The viewer and slide show follow the same filter. View starts a slide show. Help lists shortcuts. Swipe left or right in Image Viewer to move between photos. Tap the slide or press Space to pause. Esc returns to the album.
+The site uses HTML, CSS, JavaScript and Web Components. Visitors need no build tools. The live link follows the branch currently deployed to GitHub Pages.
 
-## Add photos
+## Explore the desktop
 
-1. Copy new photos with unique filenames into [3d/](3d/). Leave existing files in place. JPG, JPEG, PNG, WebP, GIF and AVIF are supported when your browser can decode them.
-2. Open [tools/update-album.html](tools/update-album.html) from the local checkout in desktop Edge or Chrome. Choose the **3d** folder and grant write access. The tool runs locally, keeps the current order, appends new names in natural order and writes WebP previews up to 200 px on the longer side. It leaves originals and existing thumbnails alone.
-3. Reload the desktop and open Images. Check the new photos, then stage the originals, thumbnails and updated list together with `git add -- 3d` and review `git diff --cached --stat` before committing.
+Double-click a shortcut, tap it on a touch screen or focus it and press Enter. Start lists all six applications. Right-click, hold or press Shift+F10 for actions on the current item. The numbered taskbar button lists open windows.
 
-If script writes are blocked, use the tool's **Tải photos.js** link and replace **3d/photos.js** with the downloaded list. If a browser lacks a directory picker, append a matching file and thumbnail pair to [3d/photos.js](3d/photos.js) after placing the thumbnail in [3d/thumbs/](3d/thumbs/). The gallery reads the list on first open and loads previews near the visible area. Originals become public once deployed, including any embedded photo metadata. Review them before publishing.
+| Shortcut | Try this | Connectivity |
+| --- | --- | --- |
+| PC Care | Start a progress cycle and reopen the window to reset it. The result is fixed. The page never examines your device. | Local |
+| About | View the profile and contact options. | Local profile, external links |
+| Games | Pick one of four titles, then choose **Load Game**. | Local launcher, online itch.io games |
+| Radio | Pick a track, press Play, minimize the window and restore it. Select the visualization to pause. | Five local tracks |
+| Images | Search by filename with Ctrl+F. Star a photo, filter favorites and try a slide show. | Local |
+| Browser | Use the period-style home page, Back and Forward. If a site declines an embedded preview, open its link separately. | Local home, online sites and searches |
 
-Use **Ctrl+F** in My Album to search, including Vietnamese names without diacritics. Right-click or hold a photo to add or remove a favorite. **Edit → Favorites only** limits the gallery and viewer to starred items. **Show all** clears the filters. Favorites are saved by filename in this browser if local storage is available.
+**Refresh** on the desktop retries icons, checks window bounds and updates the clock. It preserves open sessions and wallpaper. Use **Arrange icons** to reset positions. A full browser reload starts a new desktop session.
 
-## A two-minute tour
+## What changed since 1.7.2.0
 
-1. Open Radio and press Play. Minimize it, then open Browser. The song continues.
-2. Maximize Browser by double-clicking its title. Start and the open tasks stay accessible. Try a hostname or search phrase. Open a separate tab if the site refuses a preview.
-3. Open Games and launch a title. Switch away and return. Close the game and reopen it to see a fresh launch prompt.
-4. Open Images. Hover over a photo or focus it with Tab. Open it, browse with the arrow keys and press Esc. Use the numbered taskbar button to arrange the windows.
-5. Open About for the original profile and social links. Read the [BA case study](docs/case-study.html) separately for an explanation of the session rules.
+- One task per window keeps running apps reachable on narrow screens. Desktop, tablet and phone layouts share the same controls.
+- Browser tracks explicit requests, handles late responses and keeps the requested address available when embedding fails.
+- My Album loads its controller and photo list on demand. The viewer follows the filtered photo order. Favorites persist by filename where browser storage is available.
+- The reference Chromium run requested **89,409 bytes** of unique local files before opening any app. The baseline requested **10,383,414 bytes**. The [measurement notes](docs/verification.md) explain the test conditions and limits.
 
-## Run and verify
+## Maintain the project
 
-Double-click desktop shortcuts with a mouse, tap on touch screens or press Enter on a focused shortcut. The Start menu has the original 1.7.2.0 width and lists all six apps. Focus Start and use the up or down arrow to enter the list, then press Enter to open an app. Right-click the desktop, an icon, a title bar, a task or a photo for quick actions. On a touchscreen, hold for about half a second. A swipe cancels the menu gesture. Shift+F10 opens it from a focused control and Esc dismisses it. On small screens, windows automatically fill the space above the taskbar.
+- [Add a batch of photos](docs/album.md) with the local folder tool.
+- [Review window behavior](docs/requirements.md) and [trace it to tests](docs/verification.md).
+- [Run the checks and package the offline ZIP](docs/release.md). GitHub’s automatic source archive and the offline release serve different purposes.
 
-On desktop, one click selects an icon and a double-click launches it. Icons start locked. Right-click a shortcut or empty desktop and choose **Unlock icons** to move them. A drag must travel at least 8 CSS pixels. The icon snaps to the grid and returns to its starting position if the destination is occupied. **Arrange icons** restores the default layout. About Me and PC Care have fixed sizes on desktop. Both can be moved, minimized and closed. Dragging across the profile leaves the text unselected. Its links remain clickable.
+The [original desktop capture](docs/assets/win95.png) and [alternate icon](docs/assets/favicon1.png) remain available for historical reference.
 
-Click or tap the Radio animation to pause and return to the playlist. With Radio focused, Space or Enter also pauses playback. Selecting another track keeps the current effect until the next scheduled change. The original player chooses an effect every 7–14 seconds and can select the same one again.
+## Credits
 
-Radio uses the browser's live Web Audio analyser. On GitHub Pages and local web servers it plays the MP3 files directly. When opening a local HTML file, some browsers restrict analysis of audio from disk. The portable ZIP includes a copy of each MP3 in a format the browser can load locally. To generate these optional files after cloning, run `python tools/prepare_local_radio.py`. The output is ignored by Git. If Web Audio or a local copy is unavailable, the track can still play with Play and Pause controls.
+The desktop adapts [FOS by Victor Ribeiro](https://github.com/victorqribeiro/fos). The profile uses seven [Win98 icons](https://github.com/zhaotianff/Win98-Icons). The Radio shader credits BigWings in [Animation07.js](app/radio/js/Animation07.js). See the [project license](LICENSE), [FOS notice](js/vendor/FOS-LICENSE.txt) and [icon notice](img/profile/LICENSE.txt). Check the permissions for photos, music, logos and embedded content before redistributing them.
 
-To test the HTTP version, start a local server from a clean copy of this tree and open [localhost](http://127.0.0.1:8000/).
-
-```sh
-python -m http.server 8000 --bind 127.0.0.1
-```
-
-Optional tests use Node.js 22+ and Python 3.12 with Playwright.
-
-```sh
-node --test tests/navigation.test.js
-python -m pip install -r tests/requirements.txt
-python -m playwright install chromium
-python tools/prepare_local_radio.py
-python tests/test_desktop.py
-```
-
-The desktop test starts a temporary loopback server. It exercises local playback with real MP3s and substitutes controlled pages for outside services. The checks workflow also supports manual runs and pull requests.
-
-For the extended layout check, run each engine separately. Each run opens eleven windows and visits 60 viewport sizes, including portrait, landscape and desktop breakpoints.
-
-```sh
-python -m playwright install firefox webkit
-python tests/test_desktop.py --layout chromium
-python tests/test_desktop.py --layout firefox
-python tests/test_desktop.py --layout webkit
-python tests/test_desktop.py --firefox-touch
-```
-
-The last command checks the language selector and confirmation button separately in a Firefox file preview. It uses local test content for the remote page.
-
-## Scope and credits
-
-- The in-app Browser is a preview with its own request history. HTTPS previews depend on the remote site. Searches use Google in a separate tab. Games require access to itch.io.
-- About uses seven icons with the original [Win98 Icons](https://win98icons.alexmeub.com/) filenames, bundled from [Win98-Icons](https://github.com/zhaotianff/Win98-Icons) with the [repository notice](img/profile/LICENSE.txt). The desktop uses the original three-pixel RGB overlay in `bg.png`.
-- The Lucky shortcut displays `http://thu-khoa-ly/` in the address bar. Its preview and external link both use [the original HTTPS page](https://datit-026.github.io/thu-khoa-ly-mobile-version/).
-- The Browser displays `http://www.google.com/` for the local, historic homepage. Submitting this address returns to that page without an HTTP request. Forward appears after Back when a later entry exists. Its email field is decorative and disabled. Subscribe opens the [portfolio archive](https://datit-026.github.io/dattos-archive/). No email is sent or stored.
-- PC Care animates a progress bar and displays a fixed result. It does not read files or assess the device’s security.
-- The [project license](LICENSE) and [FOS notice](js/vendor/FOS-LICENSE.txt) accompany the code. This revision adapts the bundled [FOS Web Components by Victor Ribeiro](https://github.com/victorqribeiro/fos).
-- The standalone Radio shader credits BigWings in [Animation07.js](app/radio/js/Animation07.js). Third-party media, icons, logos and embedded games have their own terms. Confirm rights for the bundled music and photos before redistributing a public copy.
-
-[GitHub profile](https://github.com/DatIT-026) · [Email](mailto:tiendatha2006@gmail.com)
+[GitHub](https://github.com/DatIT-026) · [Contact](mailto:tiendatha2006@gmail.com)
