@@ -130,6 +130,7 @@ class Desktop(unittest.TestCase):
         self.assertFalse([f for f in files if f.startswith(('3d/', 'app/'))])
         size = sum((ROOT / f).stat().st_size for f in files)
         print('Cold start:', len(self.requests), 'requests,', size, 'unique local file bytes', flush=True)
+        self.assertNotIn('js/controllers/album.js', files)
         self.assertLess(size, 100_000)
 
     def test_shortcuts_and_menu(self):
@@ -492,6 +493,17 @@ class Desktop(unittest.TestCase):
         self.assertTrue(query.evaluate('el=>document.activeElement===el'))
         query.press('Escape')
         expect(album.locator('#art3dicons button:visible')).to_have_count(PHOTO_COUNT)
+
+    def test_album_script_retries_once(self):
+        self.page.route('**/js/controllers/album.js', lambda r: r.abort(), times=1)
+        album = self.launch('art3d')
+        expect(album.locator('#album-status')).to_contain_text('unavailable')
+        for _ in range(2):
+            album.locator('#close').click()
+            self.launch('art3d')
+            expect(album.locator('#art3dicons button')).to_have_count(PHOTO_COUNT)
+        scripts = [url for url in self.requests if url.endswith('/js/controllers/album.js')]
+        self.assertEqual(len(scripts), 1)
 
     def test_album_bad_entry_retries_cleanly(self):
         url = '**/3d/photos.js'

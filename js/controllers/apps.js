@@ -167,5 +167,34 @@ const DesktopApps = (() => {
     }
   }
 
-  return { setupGames, setupFrame };
+  // A classic script works over file URLs. Reopening during a load must
+  // reuse that request and must never install a second set of listeners.
+  function loadAlbum(desktop) {
+    const album = desktop.querySelector('[name="art3d"]');
+    const bar = album.querySelector('.folder-menubar');
+    const status = album.querySelector('#album-status');
+    const actions = {};
+    function start() {
+      album.removeEventListener('fos-open', start);
+      bar.inert = true;
+      status.textContent = 'Loading photos…';
+      const script = document.createElement('script');
+      script.src = 'js/controllers/album.js';
+      script.onload = () => {
+        Object.assign(actions, setupAlbum(desktop));
+        bar.inert = false;
+        script.remove();
+      };
+      script.onerror = () => {
+        script.remove();
+        status.textContent = 'Photo list unavailable. Reopen My Album to retry.';
+        album.addEventListener('fos-open', start);
+      };
+      document.head.append(script);
+    }
+    album.addEventListener('fos-open', start);
+    return actions;
+  }
+
+  return { setupGames, setupFrame, loadAlbum };
 })();

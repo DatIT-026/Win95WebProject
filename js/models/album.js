@@ -1,0 +1,53 @@
+'use strict';
+
+// Catalog indices stay stable while the filtered order changes.
+class AlbumModel {
+  names = [];
+  favorites = new Set();
+  visible = [];
+  selected = -1;
+  #keys = [];
+
+  static normalize(text) {
+    return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd');
+  }
+
+  load(entries, saved) {
+    const valid = s => typeof s === 'string' && s.length && !/[/\\]/.test(s) && s !== '..' && s !== '.';
+    if (!Array.isArray(entries) || !entries.every(p => valid(p?.file) && valid(p?.thumb))) return false;
+    this.names = entries.map(p => p.file);
+    this.#keys = this.names.map(AlbumModel.normalize);
+    this.favorites = new Set(Array.isArray(saved) ? saved : []);
+    this.filter('', false);
+    return true;
+  }
+
+  filter(query, starred) {
+    const text = AlbumModel.normalize(query.trim());
+    this.visible = [];
+    this.names.forEach((name, index) => {
+      if ((!starred || this.favorites.has(name)) && this.#keys[index].includes(text)) {
+        this.visible.push(index);
+      }
+    });
+    if (!this.visible.includes(this.selected)) this.selected = this.visible[0] ?? -1;
+  }
+
+  adjacent(index, step) {
+    const n = this.visible.length;
+    if (!n) return -1;
+    return this.visible[(this.visible.indexOf(index) + step + n) % n];
+  }
+
+  toggleFavorite() {
+    if (this.selected < 0) return;
+    const name = this.names[this.selected];
+    if (!this.favorites.delete(name)) this.favorites.add(name);
+  }
+
+  original(index) {
+    return '3d/' + encodeURIComponent(this.names[index]);
+  }
+}
+
+if (typeof module !== 'undefined') module.exports = AlbumModel;
