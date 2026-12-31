@@ -7,7 +7,7 @@ const {
   Navigation,
   HOME,
   addressFor,
-} = require('../app/browser/navigation.js');
+} = require('../app/browser/models/navigation.js');
 const { fitPosition, fitSize } = require('../js/models/geometry.js');
 
 const valid = new Map([
