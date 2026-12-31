@@ -1,29 +1,43 @@
-# Maintaining My Album
+# Synchronizing My Album
 
-The desktop reads [photos.js](../3d/photos.js) when Images opens. Each entry pairs one original with one small preview. Adding a photo changes this catalog and the image files. The application code stays the same.
+Use one copy of the source checkout for GitHub Pages and the portable release. The source of truth is the set of image files directly inside [3d](../3d/). Keep the catalog `3d/photos.js` and the generated preview folder `3d/thumbs/` there. The [sync tool](../tools/update-album.html) runs locally without a server and stays outside the offline release.
 
-## Add a batch
+## Edit the originals
 
-1. Make a local checkout. Copy photos into [3d](../3d/) using unique filenames. Keep the originals already listed. Supported extensions are JPG, JPEG, PNG, WebP, GIF and AVIF when the browser can decode them.
-2. Open [update-album.html](../tools/update-album.html) locally in desktop Chrome or Edge. Choose the **3d** folder and allow writes to that folder. Check the filenames and any skipped items.
-3. The tool retains the current order and appends new names in natural order. It writes WebP previews up to 200 pixels on the longest side. Existing originals and previews remain in place. Repeating a scan should produce no duplicates.
-4. Reopen the desktop and check Images. Search for a new name, open its original, then try a slideshow. Review the photo content and embedded metadata before publishing.
+| Change | Action inside `3d` | Result after synchronization |
+| --- | --- | --- |
+| Add | Copy one or more photos with new filenames. | New photos appear after existing items in natural filename order. |
+| Replace | Overwrite the original using the same name, extension and capitalization. | The photo keeps its position. Its updated preview has a different URL. Favorites remain associated with that filename. |
+| Remove | Move the original outside the checkout or delete it. | Its entry and managed preview are removed. Other photos keep their order. |
+| Rename | Change the filename or extension. | The old name leaves the list. The new name is appended. |
+| Empty | Remove all the originals. | The tool asks before it clears the catalog. Cancelling leaves the existing catalog and previews in place. |
+
+The tool reads JPG, JPEG, PNG, WebP, GIF and AVIF images that the browser can decode. Subdirectories are excluded. Keep backups outside the repository. Take care with filenames that differ only by case across operating systems.
+
+## Sync once per batch
+
+1. Finish copying the files. Open `tools/update-album.html` from the checkout in desktop Edge or Chrome.
+2. Click **Sync Photos**. Select the project’s `3d` directory and allow writes. The tool remembers the directory until you close or reload the tab. Use **Change Folder** to choose another.
+3. Read the summary. Fix unreadable files or any reported errors before publishing. Run the tool again after further edits. A repeat with the same files should report **No changes**.
+4. Reload `index.html` and open Images. Check new entries, same-name replacements and removed names. Review original content and embedded metadata before publishing.
+
+The first sync migrates older previews to content-based filenames and reports them under **Refreshed**. Subsequent syncs detect replacements by file contents even when the byte count and modification date are unchanged. A damaged or missing generated preview is rebuilt. The tool writes new WebP previews, verifies the catalog and only then removes obsolete managed previews. Each preview is at most 200 pixels on the longer side. Files outside the managed set are left alone.
+
+## Recovery
+
+- If your browser blocks writes to `photos.js`, use **Download photos.js**. Replace `3d/photos.js` with that download, then click **Sync Photos** again in the same tab to finish cleanup.
+- If a new photo cannot be decoded, it is skipped. If an existing photo is replaced with invalid data, synchronization stops. Restore or replace that original and retry.
+- If the selected folder has no valid catalog, select the correct folder or restore `photos.js` from a known good checkout. Only the generated `thumbs` directory can be recreated automatically.
+- If files change mid-scan, finish copying and run again. Avoid editing the same folder from another tab during synchronization.
+
+## Publish the same collection twice
+
+Stage the originals, removals, catalog and previews together. Review the changes, then commit the final selection. A deletion changes future checkouts. It does not erase older Git commits or previous release downloads.
 
 ```sh
-git add -- 3d
+git add -A -- 3d
 git diff --cached --stat
 git diff --cached -- 3d/photos.js
 ```
 
-Commit the list, originals and previews together. Rebuild the [offline package](release.md) so it includes the new entries.
-
-## Recovery
-
-| Symptom | Action |
-| --- | --- |
-| The tool reports a missing original | Restore the original at the recorded path, then scan again. The tool stops before rewriting the list. |
-| Writing the list is blocked | Use **Tải photos.js** and place the downloaded file at `3d/photos.js`. |
-| The directory picker is unavailable | Make the preview manually in `3d/thumbs/` and append an entry like `{"file":"trip.jpg","thumb":"trip.webp"}` inside the existing array. Keep valid JSON and the surrounding assignment. |
-| A photo list fails validation | Check the two filenames and the JSON syntax. Use filenames without directory components. Close and reopen My Album to retry. |
-
-Favorites are local to the visitor’s browser and keyed by filename. Renaming a file can break that association. Visitors can view, save or favorite photos without changing the public catalog.
+Use the [release guide](release.md) to build the ZIP from this checkout. If the photos change again, sync, review, commit and rebuild before uploading.

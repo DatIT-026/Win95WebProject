@@ -38,7 +38,7 @@ Double-click a shortcut, tap it on a touch screen or focus it and press Enter. S
 
 ## Maintain the project
 
-- [Add a batch of photos](docs/album.md) with the local folder tool.
+- [Add, replace or remove photos](docs/album.md) with the local folder tool.
 - [Review window behavior](docs/requirements.md) and [trace it to tests](docs/verification.md).
 - [Run the checks and package the offline ZIP](docs/release.md). GitHub’s automatic source archive and the offline release serve different purposes.
 

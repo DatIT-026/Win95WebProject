@@ -1,10 +1,13 @@
 """Offline Playwright regression checks. External sites are deterministic fixtures."""
 import json
 import os
+import shutil
 import sys
+from base64 import b64encode
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from threading import Thread
 import unittest
 from urllib.parse import unquote, urlsplit
@@ -12,8 +15,23 @@ from urllib.parse import unquote, urlsplit
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
-ALBUM = json.loads((ROOT / '3d/photos.js').read_text(encoding='utf-8').split('=', 1)[1].strip().removesuffix(';'))
+# Use a repeatable gallery for keyboard, touch and filename assertions.
+# test_release.py opens the actual collection from the packaged site.
+ALBUM = [{'file': f'{i}.jpg', 'thumb': f'{i}.jpg'} for i in range(1, 7)]
 PHOTO_COUNT = len(ALBUM)
+
+
+def make_desktop_fixture(target):
+    for name in ('index.html', 'bg.png', 'favicon.png'):
+        shutil.copyfile(ROOT / name, target / name)
+    for name in ('app', 'css', 'js', 'img', 'tools', 'docs'):
+        shutil.copytree(ROOT / name, target / name)
+    folder = target / '3d'
+    (folder / 'thumbs').mkdir(parents=True)
+    for photo in ALBUM:
+        shutil.copyfile(ROOT / 'img/young-me.jpg', folder / photo['file'])
+        shutil.copyfile(ROOT / 'app/browser/img/google-logo.jpg', folder / 'thumbs' / photo['thumb'])
+    (folder / 'photos.js').write_text('window.albumPhotos = ' + json.dumps(ALBUM) + ';', encoding='utf-8')
 
 
 def layout_sizes():
@@ -54,7 +72,11 @@ class Desktop(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Server, directory=str(ROOT)))
+        fixture = TemporaryDirectory()
+        cls.addClassCleanup(fixture.cleanup)
+        cls.root = Path(fixture.name)
+        make_desktop_fixture(cls.root)
+        cls.server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Server, directory=str(cls.root)))
         Thread(target=cls.server.serve_forever, daemon=True).start()
         cls.base = 'http://127.0.0.1:%d/Win95WebProject/' % cls.server.server_port
         cls.pw = sync_playwright().start()
@@ -128,7 +150,7 @@ class Desktop(unittest.TestCase):
         files = {unquote(urlsplit(url).path.removeprefix('/Win95WebProject/')) or 'index.html'
                  for url in self.requests}
         self.assertFalse([f for f in files if f.startswith(('3d/', 'app/'))])
-        size = sum((ROOT / f).stat().st_size for f in files)
+        size = sum((self.root / f).stat().st_size for f in files)
         print('Cold start:', len(self.requests), 'requests,', size, 'unique local file bytes', flush=True)
         self.assertNotIn('js/controllers/album.js', files)
         self.assertLess(size, 100_000)
@@ -252,7 +274,7 @@ class Desktop(unittest.TestCase):
             // Model the demo's Escape handling in headless Chromium.
             document.onkeydown = e => { if (e.key === 'Escape') document.exitPointerLock(); };
           </script>"""))
-        self.page.goto((ROOT / 'index.html').as_uri())
+        self.page.goto((self.root / 'index.html').as_uri())
         ui = self.launch('browser').frame_locator('iframe')
         address = ui.locator('#url-input')
         address.fill(demo)
@@ -416,7 +438,7 @@ class Desktop(unittest.TestCase):
             expect(frame.locator('#playlist')).to_be_visible()
 
     def test_classic_home_from_disk(self):
-        self.page.goto((ROOT / 'index.html').as_uri())
+        self.page.goto((self.root / 'index.html').as_uri())
         ui = self.launch('browser').frame_locator('iframe')
         address = ui.locator('#url-input')
         home = 'http://www.google.com/'
@@ -617,7 +639,7 @@ class Desktop(unittest.TestCase):
         def pages(route):
             url = route.request.url
             if url.startswith(root):
-                path = ROOT / (url[len(root):] or 'index.html')
+                path = self.root / (url[len(root):] or 'index.html')
                 return route.fulfill(path=path)
             route.fulfill(content_type='text/html', body="""<!doctype html>
                 <button style="position:fixed;top:50%;left:20%;height:32px"
@@ -662,7 +684,7 @@ class Desktop(unittest.TestCase):
             page = browser.new_page(viewport={'width': w, 'height': h}, has_touch=True,
                                     is_mobile=True, device_scale_factor=dpr)
             page.route('https://**/*', lambda r: r.fulfill(content_type='text/html', body=fixture))
-            page.goto((ROOT / 'index.html').as_uri())
+            page.goto((self.root / 'index.html').as_uri())
             page.locator('fos-icon[href=browser]').tap()
             ui = page.frame_locator('fos-window[name=browser] iframe')
             ui.locator('#start a', has_text="I'm feeling lucky").tap()
@@ -726,7 +748,7 @@ class Desktop(unittest.TestCase):
             page.set_default_timeout(15000)
             page.route('https://**/*', lambda route: route.fulfill(body=html, content_type='text/html',
                        headers={'Access-Control-Allow-Origin': '*'}))
-            page.goto((ROOT / 'index.html').as_uri())
+            page.goto((self.root / 'index.html').as_uri())
             page.locator('fos-icon[href=browser]').tap()
             ui = page.frame_locator('fos-window[name=browser] iframe')
             ui.locator('#start a.classic-btn').first.tap()
@@ -819,7 +841,7 @@ class Desktop(unittest.TestCase):
 
         for width, height, dpr in [(375, 667, 2), (360, 800, 2.25)]:
             resize(width, height, dpr)
-            self.page.goto((ROOT / 'index.html').as_uri())
+            self.page.goto((self.root / 'index.html').as_uri())
             self.page.locator('fos-icon[href=browser]').tap()
             browser = self.win('browser')
             ui = browser.frame_locator('iframe')
@@ -849,7 +871,7 @@ class Desktop(unittest.TestCase):
                 game.locator('#close').tap()
 
     def test_local_file(self):
-        self.page.goto((ROOT / 'index.html').as_uri())
+        self.page.goto((self.root / 'index.html').as_uri())
         self.page.locator('fos-icon[href="browser"]').press('Enter')
         ui = self.win('browser').frame_locator('iframe')
         expect(ui.locator('#start')).to_be_visible()
@@ -907,7 +929,7 @@ class Desktop(unittest.TestCase):
 
     def test_radio_change_preserves_bars(self):
         # Repeat the reference sequence with the original green bars selected.
-        for url in (self.base, (ROOT / 'index.html').as_uri()):
+        for url in (self.base, (self.root / 'index.html').as_uri()):
             self.page.goto(url)
             win = self.launch('radio')
             ui = win.frame_locator('iframe')
@@ -935,7 +957,7 @@ class Desktop(unittest.TestCase):
         self.check_playback()
 
     def test_radio_file(self):
-        self.page.goto((ROOT / 'index.html').as_uri())
+        self.page.goto((self.root / 'index.html').as_uri())
         self.check_playback()
 
     def test_scan_reset(self):
@@ -1050,7 +1072,7 @@ class Desktop(unittest.TestCase):
 
     def test_real_viewport_and_taskbar(self):
         self.page.set_viewport_size({'width': 1917, 'height': 909})
-        self.page.goto((ROOT / 'index.html').as_uri())
+        self.page.goto((self.root / 'index.html').as_uri())
         win = self.launch('browser')
         ui = win.frame_locator('iframe')
         ui.locator('#url-input').fill('https://datit-026.github.io/Train-Ride/')
@@ -1171,7 +1193,7 @@ class Desktop(unittest.TestCase):
 
     def test_radio_file_reduced_motion(self):
         self.page.emulate_media(reduced_motion='reduce')
-        self.page.goto((ROOT / 'index.html').as_uri())
+        self.page.goto((self.root / 'index.html').as_uri())
         self.check_visible_waveform()
 
     def test_radio_web_audio_unavailable(self):
@@ -1195,7 +1217,7 @@ class Desktop(unittest.TestCase):
 
     def test_radio_offline_missing_copy(self):
         self.page.route('**/offline/AlanWalker-Fade.js', lambda route: route.abort())
-        self.page.goto((ROOT / 'index.html').as_uri())
+        self.page.goto((self.root / 'index.html').as_uri())
         win = self.launch('radio')
         ui = win.frame_locator('iframe')
         frame = win.locator('iframe').element_handle().content_frame()
@@ -1214,7 +1236,7 @@ class Desktop(unittest.TestCase):
         expect(ui.locator('canvas:visible')).to_have_count(1)
 
     def test_radio_offline_visual(self):
-        self.page.goto((ROOT / 'index.html').as_uri())
+        self.page.goto((self.root / 'index.html').as_uri())
         win = self.launch('radio')
         ui = win.frame_locator('iframe')
         frame = win.locator('iframe').element_handle().content_frame()
@@ -1403,7 +1425,7 @@ class Desktop(unittest.TestCase):
         expect(tile).to_be_focused()
 
     def test_original_from_disk(self):
-        self.page.goto((ROOT / 'index.html').as_uri())
+        self.page.goto((self.root / 'index.html').as_uri())
         self.page.set_viewport_size({'width': 393, 'height': 852})
         self.page.locator('fos-icon[href=art3d]').tap()
         album = self.win('art3d')
@@ -1413,7 +1435,7 @@ class Desktop(unittest.TestCase):
             album.locator('#download-photo').tap()
         tab = opened.value
         tab.wait_for_load_state()
-        self.assertEqual(tab.url, (ROOT / '3d/3.jpg').as_uri())
+        self.assertEqual(tab.url, (self.root / '3d/3.jpg').as_uri())
         self.assertGreater(tab.locator('img').evaluate('e=>e.naturalWidth'), 0)
         tab.close()
         expect(album).to_be_visible()
@@ -1428,7 +1450,7 @@ class Desktop(unittest.TestCase):
 
         def image(route):
             received.append(route.request.url)
-            route.fulfill(path=ROOT / '3d/thumbs/1.webp')
+            route.fulfill(path=self.root / '3d/thumbs/1.jpg')
 
         self.page.route('**/3d/thumbs/*', image)
         self.page.set_viewport_size({'width': 360, 'height': 640})
@@ -1452,13 +1474,14 @@ class Desktop(unittest.TestCase):
         expect(album.locator('#art3dicons button:visible')).to_have_count(500)
         self.assertTrue(album.evaluate('e=>e.scrollWidth<=e.clientWidth+1'))
 
-    def test_add_photos(self):
-        # Browser-managed temporary storage replaces only the native directory picker.
+    def album_folder(self):
+        # Only the native folder picker is substituted. All reads and writes use
+        # actual File System Access handles in an isolated temporary storage area.
         self.page.goto(self.base + 'tools/update-album.html')
-        self.page.evaluate("""async () => {
-            const dir = await navigator.storage.getDirectory();
-            const thumbs = await dir.getDirectoryHandle('thumbs', {create:true});
-            const put = async (folder, name, data) => {
+        self.page.evaluate("""async ([one, two]) => {
+            window.dir = await navigator.storage.getDirectory();
+            window.thumbs = await dir.getDirectoryHandle('thumbs', {create:true});
+            window.put = async (folder, name, data) => {
                 const fh = await folder.getFileHandle(name, {create:true});
                 const writer = await fh.createWritable();
                 await writer.write(data);
@@ -1466,60 +1489,119 @@ class Desktop(unittest.TestCase):
             };
             window.read = async (name, folder=dir) => (await folder.getFileHandle(name)).getFile();
             window.showDirectoryPicker = async () => dir;
-            const img = await (await fetch('../3d/1.jpg')).blob();
+            const decode = data => Uint8Array.from(atob(data), c => c.charCodeAt(0));
+            const [a, b] = [decode(one), decode(two)];
+            window.small = new Uint8Array(Math.max(a.length, b.length));
+            window.large = new Uint8Array(small.length);
+            small.set(a);
+            large.set(b);
             await put(dir, 'photos.js', 'window.albumPhotos = [{"file":"first.jpg","thumb":"1.webp"}];');
-            await put(dir, 'first.jpg', img);
-            await put(thumbs, '1.webp', 'untouched');
-            await put(dir, 'Hội An #10.JPG', img);
-            await put(dir, 'Hội An #2.jpg', img);
-            await put(dir, 'invalid.png', 'not an image');
+            await put(dir, 'first.jpg', small);
+            await put(thumbs, '1.webp', 'old preview');
+            await put(thumbs, 'personal.webp', 'not managed');
             await put(dir, 'ignore.txt', 'a note');
-            window.check = async () => {
+            window.catalog = async () => {
                 const text = await (await read('photos.js')).text();
-                const list = JSON.parse(text.slice(text.indexOf('=')+1).trim().slice(0,-1));
-                const thumb = await read(list[1].thumb, thumbs);
-                const bmp = await createImageBitmap(thumb);
-                const original = await read(list[1].file);
-                return [text, list.map(p=>p.file), original.size, thumb.type,
-                        Math.max(bmp.width,bmp.height), await (await read('1.webp', thumbs)).text()];
+                return JSON.parse(text.split(' = ')[1].trim().slice(0,-1));
             };
-        }""")
-        start = self.page.locator('#update')
-        start.click()
-        expect(self.page.locator('#result')).to_contain_text('Đã thêm 2 ảnh')
-        expect(self.page.locator('#result')).to_contain_text('invalid.png')
-        before = self.page.evaluate('check()')
-        self.assertEqual(before[1:], [['first.jpg', 'Hội An #2.jpg', 'Hội An #10.JPG'],
-                         (ROOT / '3d/1.jpg').stat().st_size, 'image/webp', 200, 'untouched'])
-        start.click()
-        expect(self.page.locator('#result')).to_contain_text('Không có ảnh mới')
-        self.assertEqual(before, self.page.evaluate('check()'))
-        self.page.evaluate("async () => (await navigator.storage.getDirectory()).removeEntry('first.jpg')")
-        start.click()
-        expect(self.page.locator('#result')).to_contain_text('thiếu ảnh gốc')
-        self.assertEqual(before, self.page.evaluate('check()'))
-        # A restricted desktop may permit thumbnails but block direct script writes.
+            window.thumbNames = async () => {
+                const names = [];
+                for await (const name of thumbs.keys()) names.push(name);
+                return names.sort();
+            };
+        }""", [b64encode((self.root / name).read_bytes()).decode('ascii')
+               for name in ('img/young-me.jpg', 'app/browser/img/google-logo.jpg')])
+
+    def synchronize(self):
+        button = self.page.locator('#update')
+        button.click()
+        expect(button).to_be_enabled()
+        return self.page.locator('#result').inner_text()
+
+    def test_add_photos(self):
+        self.album_folder()
         self.page.evaluate("""async () => {
-            const dir = await navigator.storage.getDirectory();
-            const img = await read('Hội An #2.jpg');
-            for (const name of ['first.jpg', 'extra.jpg']) {
-                const fh = await dir.getFileHandle(name, {create:true});
-                const writer = await fh.createWritable();
-                await writer.write(img);
-                await writer.close();
-            }
-            const writeStream = FileSystemFileHandle.prototype.createWritable;
+            await put(dir, 'Hội An #10.JPG', small);
+            await put(dir, 'Hội An #2.jpg', small);
+            await put(dir, 'invalid.png', 'not an image');
+        }""")
+        message = self.synchronize()
+        self.assertIn('Added 2', message)
+        self.assertIn('invalid.png', message)
+        before = self.page.evaluate('catalog()')
+        self.assertEqual([row['file'] for row in before], ['first.jpg', 'Hội An #2.jpg', 'Hội An #10.JPG'])
+        self.assertEqual(self.page.evaluate("""async () => {
+            const f = await read((await catalog())[0].thumb, thumbs);
+            const bmp = await createImageBitmap(f);
+            const original = new Uint8Array(await (await read('first.jpg')).arrayBuffer());
+            return [f.type, Math.max(bmp.width,bmp.height), original.every((v,i) => v === small[i])];
+        }"""), ['image/webp', 200, True])
+        self.assertIn('No changes', self.synchronize())
+        self.assertEqual(before, self.page.evaluate('catalog()'))
+        self.page.evaluate("""async () => {
+            await dir.removeEntry('Hội An #2.jpg');
+            await put(dir, 'first.jpg', large);
+            await put(dir, 'new.jpg', small);
+        }""")
+        message = self.synchronize()
+        for value in ['Added 1', 'Removed 1', 'Replaced 1']:
+            self.assertIn(value, message)
+        after = self.page.evaluate('catalog()')
+        self.assertEqual([p['file'] for p in after], ['first.jpg', 'Hội An #10.JPG', 'new.jpg'])
+        self.assertNotEqual(before[0]['thumb'], after[0]['thumb'])
+        self.assertEqual(before[2], after[1])
+        self.assertEqual(self.page.evaluate('thumbNames()'), sorted([p['thumb'] for p in after] + ['personal.webp']))
+        self.page.evaluate("""async () => {
+            const rows = await catalog();
+            await thumbs.removeEntry(rows[0].thumb);
+            await put(thumbs, rows[1].thumb, 'damaged');
+        }""")
+        self.assertIn('Repaired 2', self.synchronize())
+        self.assertIn('No changes', self.synchronize())
+        self.assertEqual(after, self.page.evaluate('catalog()'))
+
+    def test_sync_preserves_prior_catalog(self):
+        self.album_folder()
+        self.assertIn('Sync complete', self.synchronize())
+        old = self.page.evaluate('catalog()')
+        self.page.evaluate("put(dir, 'first.jpg', 'damaged')")
+        self.assertIn('Cannot read the replacement', self.synchronize())
+        self.assertEqual(old, self.page.evaluate('catalog()'))
+        self.page.evaluate("""async () => {
+            await put(dir, 'first.jpg', large);
+            const create = FileSystemFileHandle.prototype.createWritable;
+            window.restoreWrites = () => FileSystemFileHandle.prototype.createWritable = create;
             FileSystemFileHandle.prototype.createWritable = function() {
                 if (this.name === 'photos.js') return Promise.reject(new Error('read only'));
-                return writeStream.call(this);
+                return create.call(this);
             };
         }""")
-        start.click()
+        self.assertIn('Download photos.js', self.synchronize())
+        self.assertEqual(old, self.page.evaluate('catalog()'))
+        self.assertIn(old[0]['thumb'], self.page.evaluate('thumbNames()'))
         with self.page.expect_download() as download:
             self.page.locator('#result a').click()
         self.assertEqual(download.value.suggested_filename, 'photos.js')
-        self.assertIn('extra.jpg', download.value.path().read_text(encoding='utf-8'))
-        self.assertEqual(before, self.page.evaluate('check()'))
+        self.page.evaluate("""async text => {
+            restoreWrites();
+            await put(dir, 'photos.js', text);
+        }""", download.value.path().read_text(encoding='utf-8'))
+        self.synchronize()
+        self.assertNotIn(old[0]['thumb'], self.page.evaluate('thumbNames()'))
+        self.assertNotEqual(old, self.page.evaluate('catalog()'))
+
+    def test_sync_handles_empty_album(self):
+        self.album_folder()
+        self.page.evaluate("dir.removeEntry('first.jpg')")
+        self.page.once('dialog', lambda dialog: dialog.dismiss())
+        self.assertIn('Cancelled', self.synchronize())
+        self.assertEqual(len(self.page.evaluate('catalog()')), 1)
+        self.page.once('dialog', lambda dialog: dialog.accept())
+        self.assertIn('Sync complete. Photos in album · 0', self.synchronize())
+        self.assertEqual(self.page.evaluate('catalog()'), [])
+        self.assertEqual(self.page.evaluate('thumbNames()'), ['personal.webp'])
+        self.page.evaluate("put(dir, 'back.jpg', small)")
+        self.assertIn('Added 1', self.synchronize())
 
     def test_album_favorites(self):
         tile = self.launch('art3d').locator('#art3dicons button').nth(2)

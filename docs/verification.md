@@ -4,7 +4,15 @@
 
 The checks cover the source checkout and the separately extracted offline archive. Automated results apply to the recorded browser builds and fixtures. They cannot establish that every device, remote site or future browser version will behave identically.
 
-## Results
+## Album synchronization checks
+
+The original release measurements below use the six-photo reference collection. The desktop tests now create a temporary six-photo fixture so replacing or deleting those original files will not invalidate keyboard and navigation checks. The package test exercises the actual collection.
+
+- The sync test combines addition, deletion and a same-name replacement of equal byte length. It checks natural ordering, preview repair, repeated runs and preservation of unrelated files.
+- The recovery tests exercise a corrupt replacement, a blocked catalog write, manual recovery and confirmation before clearing the album. Browser-managed storage stands in for the native directory picker.
+- A separate check synchronized a copy of the reference album, removed five files, replaced one and added a Vietnamese filename containing a space and a hash sign. The 69-file ZIP contained the expected two originals and two previews. All six shortcuts worked offline.
+
+## Reference results
 
 | Check | Observed result |
 | --- | --- |

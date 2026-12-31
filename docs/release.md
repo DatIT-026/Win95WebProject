@@ -13,7 +13,7 @@ git diff --stat cc2c86b..HEAD
 git diff --check cc2c86b..HEAD
 ```
 
-Review the six album originals, their previews, portrait, icons, five MP3s and third-party notices. Use this command to check that the original Radio effects and renderer have no changes.
+After editing the originals, [synchronize the album](album.md) before preparing the final commit. Review the resulting catalog, previews, portrait, icons, five MP3s and third-party notices. Use this command to check that the original Radio effects and renderer have no changes.
 
 ```sh
 git diff --exit-code cc2c86b HEAD -- "app/radio/js/Animation*.js" app/radio/js/main.js app/radio/radio-file
@@ -51,7 +51,7 @@ python tools/build_release.py
 python tests/test_release.py
 ```
 
-The builder needs only the Python standard library. It creates `dist/Win95WebProject-1.8-Offline.zip` with a single `Win95WebProject/` root. The archive contains runtime files, photos, thumbnails, MP3s and local playback wrappers. All three license notices remain in comments in the entry page. The builder reads the current catalog and playlist and generates wrappers directly from the MP3s. It does not depend on earlier generated files.
+Build from the same committed files that will go to GitHub Pages. The builder needs only the Python standard library. It creates `dist/Win95WebProject-1.8-Offline.zip` with a single `Win95WebProject/` root. The archive contains runtime files, photos, thumbnails, MP3s and local playback wrappers. All three license notices remain in comments in the entry page. The builder reads the current catalog and playlist and generates wrappers directly from the MP3s. It does not depend on earlier generated files.
 
 The package test extracts the archive to a temporary path with spaces, compares source and packaged bytes, checks playback copies and launches Chromium with the network disabled. It exercises all six shortcuts and five tracks. Keep the ZIP outside the tracked source tree.
 
@@ -64,17 +64,17 @@ The package test extracts the archive to a temporary path with spaces, compares 
 
 ## 4. Publish after review
 
-Use a feature branch so the existing default branch remains available during review. If the branch is named `review/1.8`, publish that branch only when ready.
+Use a feature branch so the existing default branch remains available during review. If the branch is named `album/1.8`, publish that branch only when ready.
 
 ```sh
 git fetch origin
 git log --oneline HEAD..origin/main
-git push --set-upstream origin review/1.8
+git push --set-upstream origin album/1.8
 ```
 
 If the log lists new work on main, reconcile it on the review branch and rerun verification. Open a pull request against `main`, review the individual commits and check the workflow result. Choose **Create a merge commit** to preserve the existing commit history. A fast-forward also preserves it when permitted. Avoid squashing this sequence.
 
-The site entry point is at the repository root. For a branch-based Pages deployment, select the reviewed branch and its root directory. The offline ZIP is a separate download. Distribute the verified archive when ready. A standard source archive omits the generated playback copies.
+The site entry point is at the repository root. For a branch-based Pages deployment, select the reviewed branch and its root directory. The offline ZIP is a separate download. In GitHub Releases, select the reviewed revision, attach the verified ZIP as a release asset and check the download. A standard source archive omits the generated playback copies.
 
 ## Recovery
 

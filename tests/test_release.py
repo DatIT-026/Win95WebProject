@@ -1,5 +1,6 @@
 """Check the actual distribution with Chromium offline, from a path with spaces."""
 from base64 import b64decode
+import json
 import os
 from pathlib import Path
 import sys
@@ -62,9 +63,20 @@ def check_desktop(folder):
             elif app == 'browser':
                 expect(win.frame_locator('iframe').locator('#url-input')).to_have_value('http://www.google.com/')
             elif app == 'art3d':
-                win.locator('#art3dicons button').first.tap()
-                page.wait_for_function("document.getElementById('main-display-img').naturalWidth > 0")
-                page.locator('fos-window[name=imgviewer] #close').tap()
+                source = (folder / '3d/photos.js').read_text(encoding='utf-8')
+                album = json.loads(source.split('=', 1)[1].strip().removesuffix(';'))
+                tiles = win.locator('#art3dicons button')
+                if album:
+                    expect(tiles).to_have_count(len(album))
+                    assert tiles.evaluate_all('tiles => tiles.map(tile => tile.title)') == [
+                        entry['file'] for entry in album]
+                    page.wait_for_function("document.querySelector('#art3dicons img').naturalWidth > 0")
+                    tiles.first.tap()
+                    page.wait_for_function("document.getElementById('main-display-img').naturalWidth > 0")
+                    page.locator('fos-window[name=imgviewer] #close').tap()
+                else:
+                    expect(win.locator('#album-status')).to_have_text('No matching photos.')
+                    expect(tiles).to_have_count(0)
             elif app == 'radio':
                 player = win.frame_locator('iframe')
                 frame = win.locator('iframe').element_handle().content_frame()

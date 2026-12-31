@@ -51,7 +51,7 @@ Maximizing changes size independently of focus. Minimized windows remain reachab
 | IMG-04 | Copy, change selection or open Properties | Clipboard fallback selects the correct filename. Late results cannot steal focus. The search field is inactive while Properties is open. |
 | IMG-05 | Start a slide show | Advance every four seconds while active. Space or a tap toggles pause. Manual navigation respects pause. |
 | IMG-06 | Load malformed data or encounter a missing resource | Reject incomplete entries together. Reopening retries a failed controller or list. An unavailable image cannot prevent navigating to another photo. |
-| IMG-07 | Add a batch with the folder tool | Keep original files and order. Append valid new names once, generate previews and report unreadable items. Stop if an existing original is missing. |
+| IMG-07 | Synchronize the photo folder | Leave originals intact. Retain order for existing names, regenerate changed previews, append new names once and retire deleted entries. Confirm an empty collection. Preserve previous previews if writing the catalog fails. |
 
 ## Address rules
 
