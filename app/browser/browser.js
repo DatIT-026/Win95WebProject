@@ -151,8 +151,12 @@
     } else {
       external.href = entry.url;
       if (embedded) {
-        if (parent !== window && location.protocol === 'file:' && navigator.maxTouchPoints > 0 &&
-            devicePixelRatio > 1 && localProjects.has(entry.url)) {
+        const diskProject = parent !== window && location.protocol === 'file:' && localProjects.has(entry.url);
+        if (diskProject && /Firefox\//.test(navigator.userAgent)) {
+          // Firefox can miss both touch and mouse events on remote frames in local files,
+          // even when maxTouchPoints is zero and the frame has the expected dimensions.
+          loadLocalProject(entry.url);
+        } else if (diskProject && navigator.maxTouchPoints > 0 && devicePixelRatio > 1) {
           // Wait for the desktop's existing size probe before making a single request.
           status.textContent = 'Requesting preview…';
           pendingProject = entry.url;

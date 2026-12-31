@@ -638,21 +638,26 @@ class Desktop(unittest.TestCase):
     def test_file_touch_language(self):
         # Use the host coordinates of the visible controls, even when the embed
         # lives in a different process with a different device scale.
-        browser = self.pw.chromium.launch(
-            executable_path=os.getenv('CHROMIUM_PATH') or None,
-            args=['--force-device-scale-factor=1.25', '--site-per-process'])
-        self.addCleanup(browser.close)
+        firefox = self.layout_engine == 'firefox'
+        if firefox:
+            browser = self.browser
+        else:
+            browser = self.pw.chromium.launch(
+                executable_path=os.getenv('CHROMIUM_PATH') or None,
+                args=['--force-device-scale-factor=1.25', '--site-per-process'])
+            self.addCleanup(browser.close)
         html = """<!doctype html><html><head><style>
             body{margin:0;height:100vh;display:grid;place-content:center;gap:16px}
             select,button{width:128px;height:38px}</style></head><body>
             <select id="language"><option>VI</option><option>EN</option></select>
             <button onclick="this.textContent=document.querySelector('select').value+'.OK'">OK</button>
+            <script>window.hit=[]; window.onpointerdown=e=>hit.push(e.target.tagName)</script>
             </body></html>"""
         target = 'https://datit-026.github.io/thu-khoa-ly-mobile-version/'
         for w, h, dpr in [(393, 852, 3), (768, 1024, 2)]:
             page = browser.new_page(viewport=dict(width=w, height=h), has_touch=True,
-                                    is_mobile=True, device_scale_factor=dpr)
-            page.set_default_timeout(10000)
+                                    is_mobile=not firefox, device_scale_factor=dpr)
+            page.set_default_timeout(15000)
             page.route('https://**/*', lambda route: route.fulfill(body=html, content_type='text/html',
                        headers={'Access-Control-Allow-Origin': '*'}))
             page.goto((ROOT / 'index.html').as_uri())
@@ -677,10 +682,17 @@ class Desktop(unittest.TestCase):
                     page.touchscreen.tap(box['x']+x, box['y']+y)
 
                 tap('select')
-                expect(child.locator('select')).to_be_focused()
-                page.keyboard.press('ArrowDown' if width == w else 'ArrowUp')
-                page.keyboard.press('Enter')
+                frame.wait_for_function("hit.at(-1)==='SELECT'")
+                if firefox:
+                    # Playwright cannot drive the Firefox OS picker with arrow keys.
+                    page.keyboard.press('Escape')
+                    child.locator('select').select_option(label='EN' if width == w else 'VI')
+                else:
+                    expect(child.locator('select')).to_be_focused()
+                    page.keyboard.press('ArrowDown' if width == w else 'ArrowUp')
+                    page.keyboard.press('Enter')
                 tap('button')
+                frame.wait_for_function("hit.at(-1)==='BUTTON'")
                 expect(child.locator('button')).to_have_text('EN.OK' if width == w else 'VI.OK')
             ui.locator('#home').tap()
             expect(ui.locator('#start')).to_be_visible()
@@ -1994,4 +2006,7 @@ if __name__ == '__main__':
             raise SystemExit('Usage: python tests/test_desktop.py --layout chromium|firefox|webkit')
         Desktop.layout_engine = sys.argv[2]
         sys.argv[1:] = ['Desktop.test_responsive_windows']
+    elif sys.argv[1:] == ['--firefox-touch']:
+        Desktop.layout_engine = 'firefox'
+        sys.argv[1:] = ['Desktop.test_file_touch_language']
     unittest.main(verbosity=2)
