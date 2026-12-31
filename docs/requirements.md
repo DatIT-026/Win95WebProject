@@ -6,7 +6,7 @@ This is a retrospective specification of a personal frontend project. The rules 
 
 Visitors should be able to explore the portfolio, listen to a track and switch activities without losing their place. The desktop owns window state and launches content. An external provider controls its own pages, gameplay, saved progress and embedding permissions.
 
-There is no account, database, file manager or persistent browser history. Reloading the enclosing web page starts a new visit. The desktop Refresh command keeps the current visit. Images > File saves the displayed project copy to the visitor's device. It never modifies source files.
+There is no account, database, file manager or persistent browser history. Reloading the enclosing web page starts a new visit. The desktop Refresh command keeps the current visit. Favorites stay in the visitor's browser if storage is available. Images > File opens a separate tab for saving the project copy. Visitors never change the project files.
 
 ## Window states
 
@@ -75,7 +75,7 @@ As a visitor, I want ongoing activities to survive a switch and finish when I ex
 As a visitor, I want to identify a photo, open it and return to the same selection.
 
 - **BR-11 / AC-11** Hover and keyboard focus expose the original filename. The thumbnail starts tilted by −2° and rises to 105% on hover over 0.2 seconds. Click or Enter opens it. Only the active viewer handles Left, Right and Escape. Navigation wraps in both directions.
-- **BR-12 / AC-12** Click, tap or press Enter on the photo to open it. File saves the original, shows properties, restores the background or closes the album. Edit copies the filename or selects the next image. View toggles thumbnails and list. Help opens usage instructions. If the clipboard is unavailable, show selectable text. An unavailable photo must not prevent moving to another.
+- **BR-12 / AC-12** Click, tap or press Enter on the photo to open it. File opens the original in a new tab, shows properties, restores the background or closes the album. The album keeps its selected photo. Edit finds photos, marks and filters favorites, copies the filename or selects the next image. View toggles thumbnails and list. Help opens usage instructions. If the clipboard is unavailable, show selectable text. An unavailable photo must not prevent moving to another.
 - **BR-13 / AC-13** Image Viewer follows the same work area and taskbar rules as every other window. The taskbar must remain clickable even at the bottom-right corner.
 
 ### US-05 · Find the same actions with a mouse or a finger
@@ -109,7 +109,14 @@ As a visitor, I want to retry a missing icon while my media and games keep runni
 - **BR-23 / AC-23** Right-click or hold an empty desktop area and choose Refresh. F5 on the desktop or its shortcuts triggers the same command. A failed icon loads once the resource becomes available. An unlocked icon keeps its valid position. Music advances, the game keeps its existing frame and the task count stays the same.
 - **BR-24 / AC-24** Request the Train Ride demo in Browser. A user click can capture the pointer. Esc releases it. Requests to a similarly named host or neighboring path get the standard sandbox.
 - **BR-25 / AC-25** Desktop icons have a blue hover and focus indicator, with a 96 × 110 CSS pixel placement grid on PC. Keep 25 px title bars and 24 px wide caption buttons on phones and tablets. Start and the clock are 32 px high and inset by 10 px on their respective sides. Allow 40 px for the bar on desktop and 42 px in compact mode, plus any bottom safe area. With the default 16 px menu font at 100% scale, Start has a 196 px outer menu and a 166 px title band. Keep all six entries reachable on short displays. Up opens at the last entry, Down at the first. Reopening with a tap shows the top of the menu.
-- **BR-26 / AC-26** Set as wallpaper is available only in the menu of the targeted photo. Right-click, hold or press Shift + F10 to open that menu. File can report the selected JPEG dimensions or restore the default wallpaper. Edit rotates and resets the preview. Neither changes the saved JPEG. View can advance through photos every four seconds while Image Viewer is active. Tap or Space pauses and resumes. Minimize stops advancement until restored. Esc closes the viewer. Help documents these controls and keyboard access.
+- **BR-26 / AC-26** Set as wallpaper is available only in the menu of the targeted photo. Right-click, hold or press Shift + F10 to open that menu. File reports the selected photo's dimensions or restores the default wallpaper. Both save commands open the full image in a new tab with no opener. View can advance through photos every four seconds while Image Viewer is active. Tap or Space pauses and resumes. Minimize stops advancement until restored. Esc closes the viewer. Help documents these controls and keyboard access.
+
+### US-09 · Grow My Album
+
+As the owner, I want to add a batch of photos without editing application code. As a visitor, I want to find one photo quickly and save my favorites on my device.
+
+- **BR-27 / AC-27** Search filenames without case or Vietnamese diacritics. Filter by favorites and name together. The viewer, counter, slideshow and arrow keys follow the visible order. Show all clears both filters. If no photo matches, show a message and disable commands that require a photo. The favorite list survives reload when storage is available.
+- **BR-28 / AC-28** A desktop helper scans the chosen local album folder, keeps existing names and order, and appends valid new photos with WebP previews. Repeating the scan adds no duplicates. Report invalid files. Leave originals unchanged. Stop before updating the list if a previous original is missing. Keep photo data out of desktop startup.
 
 ### NFR-01 · Load only what the visitor requests
 

@@ -2,7 +2,14 @@
 
 **31 December 2026** · Static site served at a project subpath and opened directly from disk. Reference environment was Linux, Chromium 159.0.8154.112 headless, Python 3.12, Playwright 1.62.0 and Node.js 24.24.0.
 
-**38 logic tests and 62 Chromium tests passed.** The count represents automated test functions and parameterized inputs. A passing run establishes the scenarios below. It cannot establish zero defects under every device, network or provider configuration.
+**38 logic tests and 67 Chromium tests passed across the suite and targeted runs.** The count represents automated test functions and parameterized inputs. A passing run establishes the scenarios below. It cannot establish zero defects under every device, network or provider configuration.
+
+## Album checks
+
+- File and the context menu opened the correct full image in a new tab on the local server. The opener remained null. A touch test of File at 393 × 852 also opened the selected image from disk and left the original album on that photo.
+- A 500-entry test gallery at 360 × 640 initially requested 99 thumbnails with native lazy loading. Restricting work to the scrolled area and a 160 px margin reduced this to 21. Searching for `da lat #499` found `Đà Lạt #499.JPG` and loaded the right preview. The full-image link encoded the hash in the filename.
+- A browser-managed temporary directory supplied two valid photos, one unreadable image and one text file. The helper added two ordered entries with 200 px WebP previews, reported the bad image and kept existing data. A second run produced the same list. Missing originals stopped the update. A blocked manifest write produced a downloadable list. The tests supplied the directory handle in place of the Windows picker.
+- A separate viewport check kept the search controls within the album at nine viewport sizes from 240 × 320 through 1920 × 1080. Search and favorites combined correctly, including an empty result and Show all.
 
 ## Start menu acceptance
 
@@ -20,8 +27,8 @@ The original `cc2c86b` menu and 1.8 both measured 196 CSS pixels across at 100% 
 | Title-bar dragging had no bounds or reliable release across frames. Maximizing used the full viewport. The viewer had a competing high stacking order. | Pointer capture, cancellation, bounded coordinates and one stack. Test both edges, release, restore, resize and clickable Start. |
 | Start listed four shortcuts. The taskbar could not restore a hidden window. | Shared six-item catalog. Exercise eleven simultaneous windows, including all games and Image Viewer. |
 | A page-wide observer interpreted style changes as media state. Close handlers were replaced at run time. | Explicit open and close events. Check continuing media time, frame identity, fresh game frames and a silent reopened player. |
-| Album startup guessed filenames. Seven missing JPGs were requested. | Six explicit names and deferred thumbnails. Exercise all images and a missing image response. |
-| Hover inherited the album title. Four labels had no commands. | Check the filename, tilt, hover transition, commands, manual copy fallback and exact saved bytes. |
+| Album startup guessed filenames. Seven missing JPGs were requested. | A generated list and deferred thumbnails. Exercise all images and a missing image response. |
+| Hover inherited the album title. Four labels had no commands. | Check the filename, tilt, hover transition, commands, manual copy fallback and a separate tab for the full image. |
 | Releasing a held task button could cause a synthetic mouse action that dismissed the menu. | Consume the release after a hold. Test holding an icon, photo and active task, cancelling a swipe and rotating the viewport. |
 | The player could previously show a black background during playback. | Check changing, colored canvas pixels with a running player from disk and over HTTP. When the AudioContext constructor is unavailable, verify that native playback and Pause work. |
 | Game launch had an extra external link. | Verify the centered prompt fills the game area. Check all four games for extra links before load, after load and after reopening. |
@@ -39,10 +46,10 @@ The [criteria](requirements.md) map to methods in [test_desktop.py](../tests/tes
 | BR-01 | shortcuts_and_menu, focus_inside_frame, keyboard_and_input |
 | BR-02 | drag_resize_and_restore, drag_cancel_and_resize_viewport, real_viewport_and_taskbar |
 | BR-03, BR-04 | switch_minimize_and_arrange, small_screen, mobile_embedded_windows, responsive_windows |
-| BR-05 to BR-07 | browser_navigation, browser_invalid_and_blocked, browser_request_race, search, local_file, classic_home_from_disk, browser_hosted_project, browser_mobile_scrollbar_and_focus |
+| BR-05 to BR-07 | browser_navigation, browser_invalid_and_blocked, browser_request_race, search, local_file, classic_home_from_disk, browser_hosted_project, browser_mobile_scrollbar_and_focus, file_touch_language |
 | BR-08 | radio_http, radio_file, all_tracks, missing_track_recovers, radio_pause_and_resume |
 | BR-09, BR-10 | games, scan_reset |
-| BR-11, BR-12 | album, album_menu, copy_fallback, missing_image_recovers |
+| BR-11, BR-12 | album, album_menu, copy_fallback, missing_image_recovers, original_from_disk |
 | BR-13 | image_viewer_never_covers_bar |
 | BR-14 to BR-16 | context_desktop, context_photo, long_press_touch, phone_layout, viewer_swipes, touch_scrolling |
 | BR-17 to BR-19 | caption_not_tooltip, pc_care_fixed, about_fixed_and_no_selection, icon_lock_and_snap |
@@ -53,6 +60,7 @@ The [criteria](requirements.md) map to methods in [test_desktop.py](../tests/tes
 | BR-25 | taskbar_classic_sizes, start_menu_short_screen, icon_lock_and_snap, desktop_refresh |
 | BR-26 | album_tools, album_slides, album_menu, context_photo |
 | Radio effect selection and sizing | radio_original_effects, radio_change_preserves_bars, radio_offline_missing_copy, radio_canvas_fit |
+| BR-27, BR-28 | album_favorites, album_tools, large_album, add_photos |
 | Portfolio | case_study |
 
 ## Startup measurements
@@ -61,15 +69,15 @@ The reference is version 1.7.2.0 at `cc2c86b`. Three cold runs of each version p
 
 | Metric | Reference | Revised |
 |---|---:|---:|
-| Unique local file bytes requested | 10,383,414 | 91,153 |
+| Unique local file bytes requested | 10,383,414 | 97,665 |
 | Local requests including missing paths | 47 | 16 |
 | Missing local paths | 7 | 0 |
 | External requests attempted | 7 | 0 |
 | Initial app frames | 3 | 0 |
-| Album files on disk, including thumbnails | 7,112,862 B | 1,081,974 B |
+| Album files on disk, including thumbnails | 7,112,862 B | 1,082,329 B |
 | Five MP3 files on disk | 17,421,391 B | 17,421,391 B |
 
-The requested file footprint at startup fell by 99.12%. Compared with 1.8 MobileFix the footprint increased from 90,671 to 91,153 bytes, a 482-byte change. Both 1.8 builds use 16 internal requests and stay within the 100,000-byte budget. The four renamed desktop icons retain identical decoded RGBA values. The original `bg.png` also matches the source.
+The requested file footprint at startup fell by 99.06%. Compared with 1.8 RC1 the footprint increased from 91,153 to 97,665 bytes, a 6,512-byte change. Both 1.8 builds use 16 internal requests and stay within the 100,000-byte budget. The four renamed desktop icons retain identical decoded RGBA values. The original `bg.png` also matches the source.
 
 ## Repeated use
 
@@ -79,12 +87,12 @@ A separate Chromium run repeated the same batch three times without reloading th
 
 | Cycles | Documents | DOM nodes | Event listeners | Used JS heap, bytes |
 |---:|---:|---:|---:|---:|
-| 0 | 1 | 785 | 242 | 1,863,320 |
-| 12 | 1 | 786 | 242 | 2,093,428 |
-| 24 | 1 | 786 | 242 | 2,119,780 |
-| 36 | 1 | 786 | 242 | 2,123,004 |
+| 0 | 1 | 808 | 246 | 1,886,204 |
+| 12 | 1 | 809 | 246 | 2,104,964 |
+| 24 | 1 | 809 | 246 | 2,131,360 |
+| 36 | 1 | 809 | 246 | 2,133,312 |
 
-The last two checkpoints differ by 3,224 heap bytes. Node and listener counts remained steady after the first batch. These samples cover one short session. They do not rule out long-running leaks or measure GPU memory during playback.
+The last two checkpoints differ by 1,952 heap bytes. Node and listener counts remained steady after the first batch. These samples cover one short session. They do not rule out long-running leaks or measure GPU memory during playback.
 
 ## Reproduce startup measurements
 
@@ -105,7 +113,7 @@ python tests/measure_startup.py ../before .
 Earlier 1.8 investigations below provide context for the retained Browser and Radio behavior. The new automated run uses controlled external pages.
 
 - With native scrollbars enabled at 125% scaling, the previous Radio window reported an inner viewport of 641 × 446 and a usable area of 626 × 430. With the CSS change, both reported 641 × 446. Four window sizes at 100%, 110%, 125% and 150% had no scroll range on either axis.
-- Test the photo context action with a different photo previously selected, Shift + F10 and a touch hold. Check the background, both restore paths, direct opening, keyboard focus and original JPEG download.
+- Test the photo context action with a different photo previously selected, Shift + F10 and a touch hold. Check the background, both restore paths, direct opening, keyboard focus and the original photo in a separate tab.
 - On 375 × 667 at 2× and 360 × 800 at 2.25×, use a controlled cross-origin document with a button at its lower right. Compare the viewport to its host and tap relative to the host edge. Repeat in landscape with the same page and all four games. Check that minimizing and restoring Browser preserves the tap count.
 - Real-site spot checks in Chromium included Catch Me If You Can at 375 × 667, Genius at 360 × 800 and the language picker at 375 × 667. The game menus and language picker filled their available frames. These checks used Chromium 158. Confirm separately on Edge for Windows.
 
@@ -119,7 +127,9 @@ The four game tests use a controlled first-level frame. A live itch.io game can 
 
 - With native scrollbars enabled and the host at 125%, the old FrameFix build reserved 36 CSS pixels for a scrollbar at 393 × 852 (3×) and 24 at 768 × 1024 (2×). The revised Browser reserved 15 at both sizes. A separate regression test compares a frame with its own native scroll area and verifies that scrolling the page still works.
 - The language prompt on the Lucky page could scroll the outer preview by 890 or 523 CSS pixels after focus. Both offsets now stay at zero. Back, Forward, Enter, Esc and Reload keep the historic label separate from the requested HTTPS address.
-- In an offline reproduction of the original Pages origin, both dialog buttons received center taps. When opened from disk in Chromium 159, a 3× emulated phone on a 1.25× host can still send a tap about 39 pixels above its target in a cross-process page. With both factors at 1.25 or with Chromium 158 the same buttons received the expected taps. No physical device or Windows Edge session was used.
+- RC1 could send a tap 39 CSS pixels too high when opening the file with a 3× emulated phone on a 1.25× host in Chromium 159. At 393 × 852 and 768 × 1024, a separate test of the actual Lucky page with the revised disk preview hit the language selector, chose English via keyboard, tapped OK and confirmed the following prompt. The resulting English page appeared on both. A regression fixture covers portrait and landscape taps, correct history labels and the original HTTPS link. This special path depends on the public project allowing the HTML request. A blocked request falls back to normal framing.
+- Firefox 153 in the local file test reported zero touch points, and the embedded document received no taps. A minimal page with a remote iframe also failed. The same controlled content at the hosted project origin received both taps. In the revised disk preview, both controls received their expected pointer events at 393 × 852 and 768 × 1024 in both orientations. The Firefox test taps the selector, sets its option through Playwright and taps OK. It checks the selected value after confirmation. Physical hardware and the native picker need separate testing.
+- A separate set of controlled gesture tests covered 13 phone and tablet sizes in both orientations, including the 393 × 852 and 768 × 1024 layouts. Chromium used touch input for the viewer and vertical page scrolling. WebKit used touch taps and scripted pointer sequences for the viewer, with a separate retry at 820 × 1180 after an automation timeout. Hardware gestures still require direct testing.
 
 ## Screen sizes and touch
 

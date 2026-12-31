@@ -10,7 +10,17 @@ The live site follows the deployed branch. To run a fresh checkout, use the loca
 
 - Right-click or hold empty desktop space and choose **Refresh**. With the desktop or a desktop shortcut focused, F5 does the same. This retries icons, checks window bounds and updates the clock. Music, game frames, wallpaper and icon positions survive. Use **Arrange icons** to reset the grid.
 - In Browser, open [Train Ride](https://datit-026.github.io/Train-Ride-Online-Demo/). Click inside the scene to look around. Press Esc to release the pointer.
-- In Images, click a photo or press Enter to open it. Right-click or hold the photo and choose **Set as wallpaper**. File shows dimensions, saves the original or restores the desktop background. Edit rotates the preview. View starts a slide show. Help lists shortcuts. Swipe left or right in Image Viewer to move between photos. Tap the slide or press Space to pause. Esc returns to the album.
+- In Images, click a photo or press Enter to open it. Right-click or hold the photo and choose **Set as wallpaper**. **File → Save original as…** opens the full image in a separate tab so you can save it without leaving the album. File also shows dimensions and restores the desktop background. **Edit** finds photos by filename, marks favorites and filters the collection. The viewer and slide show follow the same filter. View starts a slide show. Help lists shortcuts. Swipe left or right in Image Viewer to move between photos. Tap the slide or press Space to pause. Esc returns to the album.
+
+## Add photos
+
+1. Copy new photos with unique filenames into [3d/](3d/). Leave existing files in place. JPG, JPEG, PNG, WebP, GIF and AVIF are supported when your browser can decode them.
+2. Open [tools/update-album.html](tools/update-album.html) from the local checkout in desktop Edge or Chrome. Choose the **3d** folder and grant write access. The tool runs locally, keeps the current order, appends new names in natural order and writes WebP previews up to 200 px on the longer side. It leaves originals and existing thumbnails alone.
+3. Reload the desktop and open Images. Check the new photos, then stage the originals, thumbnails and updated list together with `git add -- 3d` and review `git diff --cached --stat` before committing.
+
+If script writes are blocked, use the tool's **Tải photos.js** link and replace **3d/photos.js** with the downloaded list. If a browser lacks a directory picker, append a matching file and thumbnail pair to [3d/photos.js](3d/photos.js) after placing the thumbnail in [3d/thumbs/](3d/thumbs/). The gallery reads the list on first open and loads previews near the visible area. Originals become public once deployed, including any embedded photo metadata. Review them before publishing.
+
+Use **Ctrl+F** in My Album to search, including Vietnamese names without diacritics. Right-click or hold a photo to add or remove a favorite. **Edit → Favorites only** limits the gallery and viewer to starred items. **Show all** clears the filters. Favorites are saved by filename in this browser if local storage is available.
 
 ## A two-minute tour
 
@@ -55,14 +65,17 @@ python -m playwright install firefox webkit
 python tests/test_desktop.py --layout chromium
 python tests/test_desktop.py --layout firefox
 python tests/test_desktop.py --layout webkit
+python tests/test_desktop.py --firefox-touch
 ```
+
+The last command checks the language selector and confirmation button separately in a Firefox file preview. It uses local test content for the remote page.
 
 ## Scope and credits
 
 - The in-app Browser is a preview with its own request history. HTTPS previews depend on the remote site. Searches use Google in a separate tab. Games require access to itch.io.
 - About uses seven icons with the original [Win98 Icons](https://win98icons.alexmeub.com/) filenames, bundled from [Win98-Icons](https://github.com/zhaotianff/Win98-Icons) with the [repository notice](img/profile/LICENSE.txt). The desktop uses the original three-pixel RGB overlay in `bg.png`.
 - The Lucky shortcut displays `http://thu-khoa-ly/` in the address bar. Its preview and external link both use [the original HTTPS page](https://datit-026.github.io/thu-khoa-ly-mobile-version/).
-- The Browser displays `http://www.google.com/` for the local, historic homepage. Submitting this address returns to that page without an HTTP request. Forward appears after Back when a later entry exists. Its email field is decorative and disabled. Subscribe retains the original archive link. No email is sent or stored.
+- The Browser displays `http://www.google.com/` for the local, historic homepage. Submitting this address returns to that page without an HTTP request. Forward appears after Back when a later entry exists. Its email field is decorative and disabled. Subscribe opens the [portfolio archive](https://datit-026.github.io/dattos-archive/). No email is sent or stored.
 - PC Care animates a progress bar and displays a fixed result. It does not read files or assess the device’s security.
 - The [project license](LICENSE) and [FOS notice](js/vendor/FOS-LICENSE.txt) accompany the code. This revision adapts the bundled [FOS Web Components by Victor Ribeiro](https://github.com/victorqribeiro/fos).
 - The standalone Radio shader credits BigWings in [Animation07.js](app/radio/js/Animation07.js). Third-party media, icons, logos and embedded games have their own terms. Confirm rights for the bundled music and photos before redistributing a public copy.
