@@ -12,6 +12,11 @@ from playwright.sync_api import sync_playwright
 from test_desktop import ROOT, Server
 
 
+class BenchmarkServer(ThreadingHTTPServer):
+    # A burst of six parallel HTTP/1.1 connections can exceed the default queue.
+    request_queue_size = 64
+
+
 class TimedServer(Server):
     protocol_version = 'HTTP/1.1'
 
@@ -80,7 +85,14 @@ def measure(browser, url, mobile, idle, photos, tablet=False):
     cdp.send('Network.enable')
     cdp.send('Network.emulateNetworkConditions', dict(offline=False, latency=80,
              downloadThroughput=1250000, uploadThroughput=250000))
-    page.goto(url)
+    pending = set()
+    page.on('request', lambda request: pending.add(request.url))
+    page.on('requestfinished', lambda request: pending.discard(request.url))
+    page.on('requestfailed', lambda request: pending.discard(request.url))
+    try:
+        page.goto(url)
+    except Exception as error:
+        raise RuntimeError(f'Navigation failed with pending requests {sorted(pending)}') from error
     row = {'desktop': page.evaluate("""async () => {
       const icons = [...document.querySelectorAll('#mainDesktop > fos-icon img')];
       if (icons.length !== 6) throw Error('Missing desktop shortcut');
@@ -115,7 +127,7 @@ def main():
         parser.error('Use a positive run count and a nonnegative idle delay.')
     handler = partial(TimedServer, directory=str(args.root.resolve(strict=True)))
     too_slow = False
-    with ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_playwright() as pw:
+    with BenchmarkServer(('127.0.0.1', 0), handler) as server, sync_playwright() as pw:
         Thread(target=server.serve_forever, daemon=True).start()
         url = 'http://127.0.0.1:%d/Win95WebProject/' % server.server_port
         browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH') or None)
