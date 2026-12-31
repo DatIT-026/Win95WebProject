@@ -1689,6 +1689,56 @@ class Desktop(unittest.TestCase):
         self.assertFalse(other.evaluate("el => el.hasAttribute('active')"))
         expect(self.page.locator('fos-window[active]')).to_have_count(1)
 
+    def test_display_copy_fallback(self):
+        preview = 'view-' + 'a' * 24 + '-' + 'b' * 16 + '.webp'
+        photos = [dict(ALBUM[0], width=4080, height=3060, preview=preview), ALBUM[1]]
+        self.page.route('**/3d/photos.js', lambda r: r.fulfill(
+            content_type='text/javascript', body='window.albumPhotos=' + json.dumps(photos)))
+        self.page.route('**/' + preview, lambda r: r.abort())
+        album = self.launch('art3d')
+        expect(album.locator('#art3dicons button')).to_have_count(2)
+        album.locator('summary').first.click()
+        album.locator('#photo-properties').click()
+        expect(album.locator('#property-size')).to_have_text('4080 × 3060 pixels')
+        self.assertFalse(any(url.endswith('/3d/1.jpg') for url in self.requests))
+        album.locator('#dismiss-help').click()
+        album.locator('#art3dicons button').first.click()
+        expect(self.page.locator('#image-status')).to_contain_text('navigate')
+        expect(self.page.locator('#main-display-img')).to_have_attribute('src', '3d/1.jpg')
+        expect(album.locator('#download-photo')).to_have_attribute('href', '3d/1.jpg')
+
+    def test_sync_display_copy(self):
+        self.album_folder()
+        self.page.evaluate("""async () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = 2048;
+            canvas.height = 1200;
+            const jpeg = await new Promise(ok => canvas.toBlob(ok, 'image/jpeg'));
+            await put(dir, 'big.jpg', new Blob([jpeg, new Uint8Array(360000)]));
+        }""")
+        self.assertIn('Added 1', self.synchronize())
+        row = self.page.evaluate('catalog()')[1]
+        self.assertEqual([row['width'], row['height']], [2048, 1200])
+        self.assertTrue(row['preview'].startswith('view-'))
+        self.assertIn('No changes', self.synchronize())
+        self.page.evaluate('p => thumbs.removeEntry(p)', row['preview'])
+        self.assertIn('Repaired 1', self.synchronize())
+        self.assertIn(row['preview'], self.page.evaluate('thumbNames()'))
+        self.page.evaluate("put(dir, 'big.jpg', small)")
+        self.assertIn('Replaced 1', self.synchronize())
+        self.assertNotIn('preview', self.page.evaluate('catalog()')[1])
+        self.assertNotIn(row['preview'], self.page.evaluate('thumbNames()'))
+
+    def test_desktop_idle_budget(self):
+        self.page.wait_for_timeout(3300)
+        self.assertFalse(self.external)
+        expect(self.page.locator('iframe')).to_have_count(0)
+        paths = {unquote(urlsplit(u).path.removeprefix('/Win95WebProject/')) for u in self.requests}
+        self.assertFalse([f for f in paths if f.endswith('.mp3') or
+                          (f.startswith('3d/') and f != '3d/photos.js')])
+        total = sum((self.root / f).stat().st_size for f in paths if f)
+        self.assertLess(total, 360000)
+
     def test_missing_image_recovers(self):
         self.page.route('**/3d/2.jpg', lambda route: route.abort())
         self.launch('art3d').locator('#art3dicons button').nth(1).click()

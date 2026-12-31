@@ -42,3 +42,18 @@ test('invalid catalog entries leave the previous selection and file list intact'
     assert.equal(model.selected, 0);
   }
 });
+
+test('display copies never replace originals or accept an arbitrary path', () => {
+  const model = new AlbumModel();
+  const preview = 'view-0123456789abcdef01234567-0123456789abcdef.webp';
+  const entry = {file: 'a #1.png', thumb: 'small.webp', width: 4000, height: 2200};
+  model.load([{...entry, preview}]);
+  assert.equal(model.display(0), '3d/thumbs/' + preview);
+  assert.equal(model.original(0), '3d/a%20%231.png');
+  assert.deepEqual(model.dimensions(0), {width: 4000, height: 2200});
+  for (const invalid of [undefined, null, '../' + preview, 'https://example.org/view.webp']) {
+    model.load([{...entry, preview: invalid, width: -2}]);
+    assert.equal(model.display(0), model.original(0));
+    assert.equal(model.dimensions(0), undefined);
+  }
+});

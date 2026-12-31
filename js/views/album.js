@@ -97,6 +97,12 @@ function createAlbumView(album, viewer, model) {
     const type = name.split('.').pop().toUpperCase();
     help.querySelector('#property-name').textContent = name + ' · ' + (type === 'JPG' ? 'JPEG' : type);
     const size = help.querySelector('#property-size');
+    propertiesImage = null;
+    const dimensions = model.dimensions(model.selected);
+    if (dimensions) {
+      size.textContent = dimensions.width + ' × ' + dimensions.height + ' pixels';
+      return;
+    }
     size.textContent = 'Reading dimensions…';
     const source = new Image();
     propertiesImage = source;

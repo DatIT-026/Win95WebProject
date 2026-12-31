@@ -39,7 +39,10 @@ def media():
     source = (ROOT / '3d/photos.js').read_text(encoding='utf-8')
     entries = json.loads(source.split('=', 1)[1].strip().removesuffix(';'))
     for entry in entries:
-        for key, folder in [('file', '3d/'), ('thumb', '3d/thumbs/')]:
+        media_files = [('file', '3d/'), ('thumb', '3d/thumbs/')]
+        if 'preview' in entry:
+            media_files.append(('preview', '3d/thumbs/'))
+        for key, folder in media_files:
             name = entry[key]
             if not re.fullmatch(r'[^/\\:]+\.(?:jpe?g|gif|png|webp|avif)', name, re.I):
                 raise ValueError(f'Invalid album filename {name!r}')
