@@ -1134,5 +1134,5 @@ fos-window::part(top) {
   inset: 0;
   z-index: 9999;
   pointer-events: none;
-  background: url('../bg.png') repeat;
+  background: url('../img/bg.png') repeat;
 }

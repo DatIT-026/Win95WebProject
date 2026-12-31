@@ -22,14 +22,13 @@ PHOTO_COUNT = len(ALBUM)
 
 
 def make_desktop_fixture(target):
-    for name in ('index.html', 'bg.png', 'favicon.png'):
-        shutil.copyfile(ROOT / name, target / name)
-    for name in ('app', 'css', 'js', 'img', 'tools', 'docs'):
+    shutil.copyfile(ROOT / 'index.html', target / 'index.html')
+    for name in ('app', 'assets', 'tools', 'docs'):
         shutil.copytree(ROOT / name, target / name)
     folder = target / '3d'
     (folder / 'thumbs').mkdir(parents=True)
     for photo in ALBUM:
-        shutil.copyfile(ROOT / 'img/young-me.jpg', folder / photo['file'])
+        shutil.copyfile(ROOT / 'assets/img/young-me.jpg', folder / photo['file'])
         shutil.copyfile(ROOT / 'app/browser/img/google-logo.jpg', folder / 'thumbs' / photo['thumb'])
     (folder / 'photos.js').write_text('window.albumPhotos = ' + json.dumps(ALBUM) + ';', encoding='utf-8')
 
@@ -152,7 +151,7 @@ class Desktop(unittest.TestCase):
         self.assertFalse([f for f in files if f.startswith(('3d/', 'app/'))])
         size = sum((self.root / f).stat().st_size for f in files)
         print('Cold start:', len(self.requests), 'requests,', size, 'unique local file bytes', flush=True)
-        self.assertNotIn('js/controllers/album.js', files)
+        self.assertNotIn('assets/js/controllers/album.js', files)
         self.assertLess(size, 100_000)
 
     def test_shortcuts_and_menu(self):
@@ -339,7 +338,7 @@ class Desktop(unittest.TestCase):
         expect(menu).to_be_hidden()
 
     def test_refresh_repairs_failed_icon(self):
-        icon_url = self.base + 'img/about.png'
+        icon_url = self.base + 'assets/img/about.png'
         self.page.route(icon_url, lambda route: route.abort())
         self.page.reload()
         icon = self.page.locator('#mainDesktop > fos-icon[href=aboutme] img')
@@ -517,14 +516,14 @@ class Desktop(unittest.TestCase):
         expect(album.locator('#art3dicons button:visible')).to_have_count(PHOTO_COUNT)
 
     def test_album_script_retries_once(self):
-        self.page.route('**/js/controllers/album.js', lambda r: r.abort(), times=1)
+        self.page.route('**/assets/js/controllers/album.js', lambda r: r.abort(), times=1)
         album = self.launch('art3d')
         expect(album.locator('#album-status')).to_contain_text('unavailable')
         for _ in range(2):
             album.locator('#close').click()
             self.launch('art3d')
             expect(album.locator('#art3dicons button')).to_have_count(PHOTO_COUNT)
-        scripts = [url for url in self.requests if url.endswith('/js/controllers/album.js')]
+        scripts = [url for url in self.requests if url.endswith('/assets/js/controllers/album.js')]
         self.assertEqual(len(scripts), 1)
 
     def test_album_bad_entry_retries_cleanly(self):
@@ -1114,7 +1113,7 @@ class Desktop(unittest.TestCase):
         self.assertTrue(overlay.evaluate("el => getComputedStyle(el).backgroundImage.includes('bg.png')"))
         self.page.wait_for_function("""async () => {
           const image = new Image();
-          image.src = 'bg.png';
+          image.src = 'assets/img/bg.png';
           await image.decode();
           return image.width === 3 && image.height === 1;
         }""")
@@ -1510,7 +1509,7 @@ class Desktop(unittest.TestCase):
                 return names.sort();
             };
         }""", [b64encode((self.root / name).read_bytes()).decode('ascii')
-               for name in ('img/young-me.jpg', 'app/browser/img/google-logo.jpg')])
+               for name in ('assets/img/young-me.jpg', 'app/browser/img/google-logo.jpg')])
 
     def synchronize(self):
         button = self.page.locator('#update')

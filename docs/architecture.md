@@ -4,8 +4,8 @@
 
 ## How a window opens
 
-1. The [desktop controller](../js/controllers/desktop.js) builds Start and the shortcuts from the same six entries.
-2. A launcher resolves its window by name. The [FOS components](../js/vendor/fos.js) manage the visible stack, geometry, focus and title controls.
+1. The [desktop controller](../assets/js/controllers/desktop.js) builds Start and the shortcuts from the same six entries.
+2. A launcher resolves its window by name. The [FOS components](../assets/js/vendor/fos.js) manage the visible stack, geometry, focus and title controls.
 3. The first open emits `fos-open`. A task button appears. A standalone application receives an iframe. The album loads its event handlers and then its catalog. A game waits for an explicit launch.
 4. A focus change emits `fos-focus`. The taskbar updates its pressed states. Minimizing preserves the application. Closing emits `fos-close` and releases the associated frame or viewer resources.
 
@@ -17,8 +17,8 @@ The desktop, album and Browser each have a small model that can run in Node with
 
 | Area | Model | View | Controller |
 | --- | --- | --- | --- |
-| Desktop | [Window bounds](../js/models/geometry.js) | [Shortcuts and tasks](../js/views/desktop.js), [desktop styles](../css/desktop.css) | [Sessions and clock](../js/controllers/desktop.js), [pointer capture](../js/controllers/pointer.js), [context actions](../js/controllers/context-menu.js), [application loading](../js/controllers/apps.js) |
-| My Album | [Catalog, selection, search and favorites](../js/models/album.js) | [Tiles, labels and properties](../js/views/album.js) | [Commands, persistence and viewer](../js/controllers/album.js) |
+| Desktop | [Window bounds](../assets/js/models/geometry.js) | [Shortcuts and tasks](../assets/js/views/desktop.js), [desktop styles](../assets/css/desktop.css) | [Sessions and clock](../assets/js/controllers/desktop.js), [pointer capture](../assets/js/controllers/pointer.js), [context actions](../assets/js/controllers/context-menu.js), [application loading](../assets/js/controllers/apps.js) |
+| My Album | [Catalog, selection, search and favorites](../assets/js/models/album.js) | [Tiles, labels and properties](../assets/js/views/album.js) | [Commands, persistence and viewer](../assets/js/controllers/album.js) |
 | Browser | [Address parsing and history](../app/browser/models/navigation.js) | [Toolbar and preview layout](../app/browser/views/browser.js) | [Navigation events and preview requests](../app/browser/controllers/browser.js) |
 
 The [desktop entry point](../index.html) and [Browser entry point](../app/browser/index.html) use ordered classic scripts. This keeps local file support and avoids a runtime dependency on a module server. An application that already has one small task can remain self-contained. PC Care has a single progress controller. Radio retains its original renderer and separate playback adapter.

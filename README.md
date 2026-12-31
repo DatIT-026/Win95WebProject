@@ -46,6 +46,6 @@ The [original desktop capture](docs/assets/win95.png) and [alternate icon](docs/
 
 ## Credits
 
-The desktop adapts [FOS by Victor Ribeiro](https://github.com/victorqribeiro/fos). The profile uses seven [Win98 icons](https://github.com/zhaotianff/Win98-Icons). The Radio shader credits BigWings in [Animation07.js](app/radio/js/Animation07.js). See the [project license](LICENSE), [FOS notice](js/vendor/FOS-LICENSE.txt) and [icon notice](img/profile/LICENSE.txt). Check the permissions for photos, music, logos and embedded content before redistributing them.
+The desktop adapts [FOS by Victor Ribeiro](https://github.com/victorqribeiro/fos). The profile uses seven [Win98 icons](https://github.com/zhaotianff/Win98-Icons). The Radio shader credits BigWings in [Animation07.js](app/radio/js/Animation07.js). See the [project license](LICENSE), [FOS notice](assets/js/vendor/FOS-LICENSE.txt) and [icon notice](assets/img/profile/LICENSE.txt). Check the permissions for photos, music, logos and embedded content before redistributing them.
 
 [GitHub](https://github.com/DatIT-026) · [Contact](mailto:tiendatha2006@gmail.com)

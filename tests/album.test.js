@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const AlbumModel = require('../js/models/album.js');
+const AlbumModel = require('../assets/js/models/album.js');
 
 function album() {
   const model = new AlbumModel();

@@ -17,7 +17,7 @@ def check_files(folder):
     files = {p.relative_to(folder) for p in folder.rglob('*') if p.is_file()}
     allowed = {'.js', '.jpg', '.jpeg', '.gif', '.avif', '.png', '.webp', '.css', '.html', '.htm', '.json', '.mp3'}
     for rel in files:
-        assert rel.parts[0] in {'app', '3d', 'css', 'img', 'js', 'index.html', 'bg.png', 'favicon.png'}, rel
+        assert rel.parts[0] in {'app', '3d', 'assets', 'index.html'}, rel
         assert rel.suffix.lower() in allowed and not any(x.startswith('.') for x in rel.parts), rel
         if 'offline' in rel.parts:
             data = (folder / rel).read_bytes().split(b'base64,', 1)[1].split(b"'", 1)[0]
@@ -25,11 +25,11 @@ def check_files(folder):
         elif rel.name == 'index.html' and len(rel.parts) == 1:
             data = (folder / rel).read_bytes()
             assert data.startswith((ROOT / rel).read_bytes())
-            for notice in ['LICENSE', 'img/profile/LICENSE.txt', 'js/vendor/FOS-LICENSE.txt']:
+            for notice in ['LICENSE', 'assets/img/profile/LICENSE.txt', 'assets/js/vendor/FOS-LICENSE.txt']:
                 assert (ROOT / notice).read_bytes() in data
         else:
             assert (folder / rel).read_bytes() == (ROOT / rel).read_bytes(), rel
-    for name in ['app', '3d', 'img', 'js', 'css']:
+    for name in ['app', '3d', 'assets']:
         for path in (ROOT / name).rglob('*'):
             if path.is_file() and path.suffix.lower() in allowed and 'offline' not in path.parts:
                 assert path.relative_to(ROOT) in files, path

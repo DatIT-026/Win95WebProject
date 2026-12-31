@@ -10,20 +10,20 @@ from prepare_local_radio import wrap_audio
 
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = 'Win95WebProject-1.8-Offline.zip'
-NOTICES = ('LICENSE', 'js/vendor/FOS-LICENSE.txt', 'img/profile/LICENSE.txt')
+NOTICES = ('LICENSE', 'assets/js/vendor/FOS-LICENSE.txt', 'assets/img/profile/LICENSE.txt')
 
 # Only distribution files belong here. The album and playlist supply the media.
 FILES = """
-index.html bg.png favicon.png css/desktop.css
-js/models/geometry.js js/models/album.js js/vendor/fos.js
-js/views/desktop.js js/views/album.js
-js/controllers/pointer.js js/controllers/desktop.js js/controllers/album.js
-js/controllers/apps.js js/controllers/context-menu.js
-img/thispc.png img/about.png img/games.png img/radio.png img/images.png img/browser.png
-img/cmiyc.png img/genius.png img/invaderz.png img/scramble.png img/young-me.jpg
-img/profile/cd_audio_cd-0.png img/profile/check-0.png
-img/profile/directory_open_file_mydocs_small-0.png img/profile/envelope_closed-0.png
-img/profile/msagent-1.png img/profile/user_computer-0.png img/profile/world-0.png
+index.html assets/img/bg.png assets/img/favicon.png assets/css/desktop.css
+assets/js/models/geometry.js assets/js/models/album.js assets/js/vendor/fos.js
+assets/js/views/desktop.js assets/js/views/album.js
+assets/js/controllers/pointer.js assets/js/controllers/desktop.js assets/js/controllers/album.js
+assets/js/controllers/apps.js assets/js/controllers/context-menu.js
+assets/img/thispc.png assets/img/about.png assets/img/games.png assets/img/radio.png assets/img/images.png assets/img/browser.png
+assets/img/cmiyc.png assets/img/genius.png assets/img/invaderz.png assets/img/scramble.png assets/img/young-me.jpg
+assets/img/profile/cd_audio_cd-0.png assets/img/profile/check-0.png
+assets/img/profile/directory_open_file_mydocs_small-0.png assets/img/profile/envelope_closed-0.png
+assets/img/profile/msagent-1.png assets/img/profile/user_computer-0.png assets/img/profile/world-0.png
 app/browser/index.html app/browser/css/style.css app/browser/img/google-logo.jpg
 app/browser/models/navigation.js app/browser/controllers/browser.js app/browser/views/browser.js
 app/loadingAV/AV.htm app/loadingAV/styles.css app/loadingAV/script.js

@@ -168,7 +168,7 @@ const DesktopApps = (() => {
   }
 
   // All three classic scripts are safe to evaluate independently, including on file URLs.
-  const albumScripts = ['js/models/album.js', 'js/views/album.js', 'js/controllers/album.js'];
+  const albumScripts = ['assets/js/models/album.js', 'assets/js/views/album.js', 'assets/js/controllers/album.js'];
   const catalogPath = '3d/photos.js';
 
   function loadAlbum(desktop) {
