@@ -7,3 +7,11 @@ test-results/
 .DS_Store
 Thumbs.db
 *.log
+
+# Local packaging and review output
+/dist/
+*.bundle
+*.zip
+*.tmp
+*~
+desktop.ini
