@@ -1,0 +1,97 @@
+"""Build the offline desktop from a checkout with Python 3.10+."""
+import argparse
+import json
+from pathlib import Path
+import re
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
+
+from prepare_local_radio import wrap_audio
+
+ROOT = Path(__file__).resolve().parents[1]
+ARCHIVE = 'Win95WebProject-1.8-Offline.zip'
+NOTICES = ('LICENSE', 'js/vendor/FOS-LICENSE.txt', 'img/profile/LICENSE.txt')
+
+# Only distribution files belong here. The album and playlist supply the media.
+FILES = """
+index.html bg.png favicon.png css/desktop.css
+js/models/geometry.js js/models/album.js js/vendor/fos.js
+js/views/desktop.js js/views/album.js
+js/controllers/pointer.js js/controllers/desktop.js js/controllers/album.js
+js/controllers/apps.js js/controllers/context-menu.js
+img/thispc.png img/about.png img/games.png img/radio.png img/images.png img/browser.png
+img/cmiyc.png img/genius.png img/invaderz.png img/scramble.png img/young-me.jpg
+img/profile/cd_audio_cd-0.png img/profile/check-0.png
+img/profile/directory_open_file_mydocs_small-0.png img/profile/envelope_closed-0.png
+img/profile/msagent-1.png img/profile/user_computer-0.png img/profile/world-0.png
+app/browser/index.html app/browser/css/style.css app/browser/img/google-logo.jpg
+app/browser/models/navigation.js app/browser/controllers/browser.js app/browser/views/browser.js
+app/loadingAV/AV.htm app/loadingAV/styles.css app/loadingAV/script.js
+app/radio/index.html app/radio/manifest.json app/radio/favicon.png app/radio/css/main.css
+app/radio/js/Animation01.js app/radio/js/Animation02.js app/radio/js/Animation03.js
+app/radio/js/Animation05.js app/radio/js/Animation06.js app/radio/js/Animation07.js
+app/radio/js/Radio.js app/radio/js/main.js app/radio/js/playback.js
+3d/photos.js
+""".split()
+
+
+def media():
+    source = (ROOT / '3d/photos.js').read_text(encoding='utf-8')
+    entries = json.loads(source.split('=', 1)[1].strip().removesuffix(';'))
+    for entry in entries:
+        for key, folder in [('file', '3d/'), ('thumb', '3d/thumbs/')]:
+            name = entry[key]
+            if not re.fullmatch(r'[^/\\:]+\.(?:jpe?g|gif|png|webp|avif)', name, re.I):
+                raise ValueError(f'Invalid album filename {name!r}')
+            yield folder + name
+
+    playlist = (ROOT / 'app/radio/js/Radio.js').read_text(encoding='utf-8')
+    tracks = re.findall(r"""radio-file/([^'"\\/]+\.mp3)['"]""", playlist)
+    if not tracks:
+        raise ValueError('No track found in the Radio playlist')
+    for name in tracks:
+        yield 'app/radio/radio-file/' + name
+
+
+def write_entry(archive, path, data):
+    entry = ZipInfo('Win95WebProject/' + path, date_time=(1980, 1, 1, 0, 0, 0))
+    entry.create_system = 3
+    entry.external_attr = 0o100644 << 16
+    archive.writestr(entry, data, compress_type=ZIP_DEFLATED, compresslevel=6)
+
+
+def build(folder):
+    folder.mkdir(parents=True, exist_ok=True)
+    target = folder / ARCHIVE
+    paths = FILES + list(media())
+    if len({path.casefold() for path in paths}) != len(paths):
+        raise ValueError('Duplicate distribution path')
+    with TemporaryDirectory(dir=folder) as temporary:
+        temp = Path(temporary) / ARCHIVE
+        with ZipFile(temp, 'w') as archive:
+            for path in sorted(paths):
+                source = (ROOT / path).resolve(strict=True)
+                source.relative_to(ROOT)
+                data = source.read_bytes()
+                if path == 'index.html':
+                    # Preserve all three notices in the page source.
+                    for notice in NOTICES:
+                        data += b'\n<!--\n' + (ROOT / notice).read_bytes() + b'\n-->\n'
+                write_entry(archive, path, data)
+                if path.endswith('.mp3'):
+                    wrapper = 'app/radio/radio-file/offline/' + source.stem + '.js'
+                    write_entry(archive, wrapper, wrap_audio(data))
+        with ZipFile(temp) as archive:
+            bad = archive.testzip()
+            if bad:
+                raise ValueError(f'ZIP verification failed for {bad}')
+            count = len(archive.namelist())
+        temp.replace(target)
+    print(f'{target} ({count} files, {target.stat().st_size:,} bytes)')
+    return target
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--output-dir', type=Path, default=ROOT / 'dist')
+    build(parser.parse_args().output_dir)

@@ -7,10 +7,13 @@ def prepare(folder):
     output = folder / 'offline'
     output.mkdir(exist_ok=True)
     for track in sorted(folder.glob('*.mp3')):
-        # A classic script can read local data even where fetch(file:) is blocked.
         target = output / (track.stem + '.js')
-        target.write_bytes(b"document.currentScript.audio = 'data:audio/mpeg;base64,"
-                           + b64encode(track.read_bytes()) + b"';\n")
+        target.write_bytes(wrap_audio(track.read_bytes()))
+
+
+def wrap_audio(data):
+    """Classic scripts also work where fetch of a local file is blocked."""
+    return b"document.currentScript.audio = 'data:audio/mpeg;base64," + b64encode(data) + b"';\n"
 
 
 if __name__ == '__main__':
