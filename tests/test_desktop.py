@@ -480,6 +480,19 @@ class Desktop(unittest.TestCase):
         expect(ui.locator('#external')).to_be_visible()
         self.assertEqual(len(self.context.pages), 1)
 
+    def test_filter_keeps_focus_after_empty_result(self):
+        album = self.launch('art3d')
+        album.locator('#art3dicons button').first.click()
+        self.task('art3d').click()
+        album.press('Control+f')
+        query = album.locator('#photo-query')
+        query.press_sequentially('zzzz')
+        expect(self.win('imgviewer')).to_be_hidden()
+        self.assertEqual(query.input_value(), 'zzzz')
+        self.assertTrue(query.evaluate('el=>document.activeElement===el'))
+        query.press('Escape')
+        expect(album.locator('#art3dicons button:visible')).to_have_count(PHOTO_COUNT)
+
     def test_album(self):
         self.launch('art3d')
         tiles = self.page.locator('#art3dicons button')

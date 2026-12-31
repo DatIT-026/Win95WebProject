@@ -357,7 +357,9 @@
       this.stack = this.stack.filter((item) => item !== win);
       win.removeAttribute('active');
       this.updateStack();
-      this.stack.at(-1)?.focus({ preventScroll: true });
+      // Closing a background window must not interrupt the active input.
+      const active = this.stack.at(-1);
+      if (active && !active.contains(document.activeElement)) active.focus({ preventScroll: true });
     }
     updateStack() {
       this.stack.forEach((win, i) => {
