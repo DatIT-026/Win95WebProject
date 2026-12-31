@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const { fitPosition, fitSize, trackPointer } = WindowGeometry;
+  const { fitPosition, fitSize } = WindowGeometry;
   /**
    * Local adaptation of FOS Web Components by Victor Ribeiro.
    * Derived from js/fos.min.js at cc2c86b. See FOS-LICENSE.txt.

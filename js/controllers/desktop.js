@@ -1,6 +1,7 @@
 (() => {
   'use strict';
-  const { setupGames, setupFrame, shortcut } = DesktopApps;
+  const { setupGames, setupFrame } = DesktopApps;
+  const { shortcut, taskButton } = DesktopView;
 
   const desktop = document.querySelector('#mainDesktop');
   const menu = desktop.querySelector('fos-menu');
@@ -95,16 +96,7 @@
     { passive: false },
   );
   desktop.addEventListener('fos-open', ({ target: win }) => {
-    const button = document.createElement('button');
-    button.title = win.getAttribute('data-label') || win.caption;
-    const icon = desktop.querySelector('fos-icon[href="' + win.name + '"] img');
-    const taskIcon = icon || desktop.querySelector('fos-icon[href="art3d"] img');
-    button.append(taskIcon.cloneNode());
-    const label = document.createElement('span');
-    label.textContent = button.title;
-    button.append(label);
-    button.dataset.window = win.name;
-    button.setAttribute('aria-label', button.title);
+    const button = taskButton(desktop, win);
     button.addEventListener('click', () => {
       if (win.hasAttribute('active')) win.minimize();
       else win.open();

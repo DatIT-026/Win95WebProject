@@ -8,7 +8,7 @@ const {
   HOME,
   addressFor,
 } = require('../app/browser/navigation.js');
-const { fitPosition, fitSize } = require('../js/geometry.js');
+const { fitPosition, fitSize } = require('../js/models/geometry.js');
 
 const valid = new Map([
   ['  example.com ', 'https://example.com/'],

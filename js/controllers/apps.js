@@ -7,17 +7,7 @@ const DesktopApps = (() => {
     ['scramble', 'Scramble', 'Scramble', '2962414?color=ffffff'],
   ];
 
-  function shortcut(name, label, icon, lazy = false) {
-    const item = document.createElement('fos-icon');
-    item.setAttribute('href', name);
-    item.setAttribute('name', label);
-    const image = new Image();
-    image.alt = '';
-    image.src = 'img/' + icon + '.png';
-    if (lazy) image.loading = 'lazy';
-    item.append(image, document.createTextNode(label));
-    return item;
-  }
+  const { shortcut } = DesktopView;
 
   function frameFor(win, source) {
     const frame = document.createElement('iframe');
@@ -177,5 +167,5 @@ const DesktopApps = (() => {
     }
   }
 
-  return { setupGames, setupFrame, shortcut };
+  return { setupGames, setupFrame };
 })();
