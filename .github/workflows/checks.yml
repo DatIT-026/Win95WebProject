@@ -9,7 +9,7 @@ permissions:
 jobs:
   regression:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -25,3 +25,5 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: python tools/prepare_local_radio.py
       - run: python tests/test_desktop.py
+      - run: python tools/build_release.py
+      - run: python tests/test_release.py
