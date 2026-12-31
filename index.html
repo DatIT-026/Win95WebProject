@@ -17,10 +17,15 @@
     <script defer src="js/vendor/fos.js"></script>
     <script defer src="js/views/desktop.js"></script>
     <script defer src="js/controllers/apps.js"></script>
-    <script defer src="js/models/album.js"></script>
-    <script defer src="js/views/album.js"></script>
     <script defer src="js/controllers/context-menu.js"></script>
     <script defer src="js/controllers/desktop.js"></script>
+    <!-- Discover the six visible icons before desktop.js creates the shortcuts. -->
+    <link rel="preload" as="image" href="img/thispc.png" fetchpriority="low" />
+    <link rel="preload" as="image" href="img/about.png" fetchpriority="low" />
+    <link rel="preload" as="image" href="img/games.png" fetchpriority="low" />
+    <link rel="preload" as="image" href="img/radio.png" fetchpriority="low" />
+    <link rel="preload" as="image" href="img/images.png" fetchpriority="low" />
+    <link rel="preload" as="image" href="img/browser.png" fetchpriority="low" />
   </head>
   <body>
     <noscript>This desktop needs JavaScript. Please enable it to open applications.</noscript>

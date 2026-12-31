@@ -167,34 +167,113 @@ const DesktopApps = (() => {
     }
   }
 
-  // A classic script works over file URLs. Reopening during a load must
-  // reuse that request and must never install a second set of listeners.
+  // All three classic scripts are safe to evaluate independently, including on file URLs.
+  const albumScripts = ['js/models/album.js', 'js/views/album.js', 'js/controllers/album.js'];
+  const catalogPath = '3d/photos.js';
+
   function loadAlbum(desktop) {
     const album = desktop.querySelector('[name="art3d"]');
     const bar = album.querySelector('.folder-menubar');
     const status = album.querySelector('#album-status');
     const actions = {};
-    function start() {
+    const requests = new Map();
+
+    function load(path) {
+      if (requests.has(path)) return requests.get(path);
+      const request = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = path;
+        script.onload = () => { script.remove(); resolve(); };
+        script.onerror = () => {
+          script.remove();
+          requests.delete(path);
+          reject(new Error('Could not load ' + path));
+        };
+        document.head.append(script);
+      });
+      requests.set(path, request);
+      return request;
+    }
+
+    async function start() {
       album.removeEventListener('fos-open', start);
       bar.inert = true;
       status.textContent = 'Loading photos…';
-      const script = document.createElement('script');
-      script.src = 'js/controllers/album.js';
-      script.onload = () => {
-        Object.assign(actions, setupAlbum(desktop));
-        bar.inert = false;
-        script.remove();
-      };
-      script.onerror = () => {
-        script.remove();
+      // Fetch the list in parallel. The controller owns validation and retries.
+      const catalog = document.createElement('link');
+      catalog.rel = 'preload';
+      catalog.as = 'script';
+      catalog.href = catalogPath;
+      if (location.protocol !== 'file:') document.head.append(catalog);
+      try {
+        await Promise.all(albumScripts.map(load));
+      } catch {
+        catalog.remove();
         status.textContent = 'Photo list unavailable. Reopen My Album to retry.';
         album.addEventListener('fos-open', start);
-      };
-      document.head.append(script);
+        return;
+      }
+      Object.assign(actions, setupAlbum(desktop));
+      bar.inert = false;
+      catalog.remove();
     }
     album.addEventListener('fos-open', start);
     return actions;
   }
 
-  return { setupGames, setupFrame, loadAlbum };
+  // Only cache same-site UI files. No hidden windows, music or game sessions.
+  function prepareWindows(desktop) {
+    if (!/^https?:$/.test(location.protocol) ||
+        !document.createElement('link').relList.supports('prefetch')) return;
+    const images = selector => [...desktop.querySelectorAll(selector)].map(img => img.src);
+    const files = new Map([
+      ['thispc', ['AV.htm', 'styles.css', 'script.js'].map(p => 'app/loadingAV/' + p)],
+      ['browser', ['index.html', 'css/style.css', 'models/navigation.js', 'views/browser.js',
+        'controllers/browser.js', 'img/google-logo.jpg'].map(p => 'app/browser/' + p)],
+      ['radio', ['index.html', 'css/main.css', 'js/Radio.js', 'js/main.js', 'js/playback.js',
+        ...['01', '02', '03', '05', '06', '07'].map(n => 'js/Animation' + n + '.js')
+      ].map(p => 'app/radio/' + p)],
+      ['art3d', [...albumScripts, catalogPath]],
+      ['aboutme', images('.profile img')],
+      ['games', images('#gamesIcons img')],
+    ]);
+    const allowed = () => !document.hidden && navigator.onLine && !navigator.connection?.saveData &&
+      !['slow-2g', '2g', '3g'].includes(navigator.connection?.effectiveType);
+
+    function prepare(name) {
+      if (!allowed() || !files.has(name)) return;
+      const paths = files.get(name);
+      files.delete(name);
+      for (const path of new Set(paths)) {
+        const link = document.createElement('link');
+        link.rel = 'prefetch';
+        link.href = path;
+        if (new URL(link.href).origin !== location.origin) continue;
+        link.onload = link.onerror = () => link.remove();
+        document.head.append(link);
+      }
+    }
+    desktop.addEventListener('fos-open', event => files.delete(event.target.name));
+    let timer, hover;
+    function anticipate(event) {
+      if (event.pointerType !== 'mouse' || event.buttons || !files.size) return;
+      const name = event.target.closest('fos-icon, fos-menu-item')?.getAttribute('href');
+      if (name === hover) return;
+      hover = name;
+      clearTimeout(timer);
+      if (files.has(name)) timer = setTimeout(() => prepare(name), 100);
+    }
+    // A stationary cursor over the first icon can fire pointerover during navigation.
+    desktop.addEventListener('pointermove', anticipate, { passive: true });
+    // Let startup settle before using idle time. Opened apps already own their requests.
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        const warm = () => files.forEach((_, name) => prepare(name));
+        if (window.requestIdleCallback) requestIdleCallback(warm);
+        else warm();
+      }, 2500);
+    }, { once: true });
+  }
+
+  return { setupGames, setupFrame, loadAlbum, prepareWindows };
 })();
