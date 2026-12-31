@@ -28,6 +28,7 @@ function setupAlbum(desktop) {
   let paused = false;
   let slideTimer;
   let propertiesImage;
+  let copyRequest = 0;
   let selected = 0;
   let viewing = 0;
   viewer.dataset.label = viewer.caption;
@@ -58,6 +59,7 @@ function setupAlbum(desktop) {
     else save.removeAttribute('href');
     for (const action of actions) action.disabled = index < 0;
     favorite.textContent = favoriteLabel(names[index]);
+    copyRequest++;
     copyField.hidden = true;
     describe(index);
   }
@@ -102,6 +104,7 @@ function setupAlbum(desktop) {
     dismissMenus();
     help.hidden = true;
     gallery.hidden = false;
+    copyRequest++;
     copyField.hidden = true;
     search.hidden = false;
     query.focus();
@@ -253,10 +256,13 @@ function setupAlbum(desktop) {
     // A separate classic script also works when index.html is opened from disk.
     const list = document.createElement('script');
     list.src = '3d/photos.js';
-    list.onload = list.onerror = () => {
+    list.onload = list.onerror = (listEvent) => {
       loading = false;
       list.remove();
-      if (!Array.isArray(window.albumPhotos)) {
+      const validName = (s) => typeof s === 'string' && s.length && !/[/\\]/.test(s) && s !== '..' && s !== '.';
+      const entries = window.albumPhotos;
+      if (listEvent.type === 'error' || !Array.isArray(entries) ||
+          !entries.every((p) => validName(p?.file) && validName(p?.thumb))) {
         status.textContent = 'Photo list unavailable. Reopen My Album to retry.';
         return;
       }
@@ -267,7 +273,7 @@ function setupAlbum(desktop) {
         // Browsers can disable storage for local files.
       }
       const batch = document.createDocumentFragment();
-      window.albumPhotos.forEach((entry, index) => {
+      entries.forEach((entry, index) => {
         batch.append(createTile(entry, index));
       });
       gallery.append(batch);
@@ -291,6 +297,7 @@ function setupAlbum(desktop) {
 
   function showPanel(id) {
     dismissMenus();
+    copyRequest++;
     copyField.hidden = true;
     gallery.hidden = true;
     help.hidden = false;
@@ -363,6 +370,7 @@ function setupAlbum(desktop) {
     dismissMenus();
     help.hidden = true;
     gallery.hidden = false;
+    copyRequest++;
     copyField.hidden = true;
   });
   album.addEventListener('keydown', (event) => {
@@ -384,6 +392,7 @@ function setupAlbum(desktop) {
         return;
       }
       dismissMenus();
+      copyRequest++;
       copyField.hidden = true;
       dismissHelp();
     } else if (key === 's' && !event.altKey && gallery.contains(event.target)) {
@@ -410,11 +419,15 @@ function setupAlbum(desktop) {
   };
   album.querySelector('#copy-name').onclick = async () => {
     const name = names[selected];
+    const request = ++copyRequest;
+    const current = () => request === copyRequest && album.hasAttribute('active');
     try {
       await navigator.clipboard.writeText(name);
+      if (!current()) return;
       status.classList.add('feedback');
       status.textContent = 'Copied ' + name;
     } catch {
+      if (!current()) return;
       // Some browsers disable clipboard access for local files.
       copyField.hidden = false;
       const input = copyField.querySelector('input');

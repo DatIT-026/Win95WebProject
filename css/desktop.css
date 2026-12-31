@@ -874,6 +874,9 @@ fos-window[name='art3d'] .column {
   gap: 5px;
   font-size: 12px;
 }
+#album-search:has(+ #album-info:not([hidden])) {
+  display: none;
+}
 #photo-query {
   flex: 1;
   min-width: 0;

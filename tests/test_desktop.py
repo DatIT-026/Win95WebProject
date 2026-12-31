@@ -493,6 +493,47 @@ class Desktop(unittest.TestCase):
         query.press('Escape')
         expect(album.locator('#art3dicons button:visible')).to_have_count(PHOTO_COUNT)
 
+    def test_album_bad_entry_retries_cleanly(self):
+        url = '**/3d/photos.js'
+        self.page.route(url, lambda r: r.fulfill(content_type='text/javascript',
+            body='window.albumPhotos=[{"file":"1.jpg","thumb":"1.webp"}, null];'))
+        album = self.launch('art3d')
+        expect(album.locator('#album-status')).to_contain_text('unavailable', timeout=1800)
+        expect(album.locator('#art3dicons button')).to_have_count(0)
+        expect(album.locator('#slideshow')).to_be_disabled()
+        album.locator('#close').click()
+        self.page.unroute(url)
+        self.launch('art3d')
+        expect(album.locator('#art3dicons button')).to_have_count(PHOTO_COUNT)
+
+    def test_late_copy_does_not_replace_selection(self):
+        self.page.evaluate("""() => Object.defineProperty(navigator, 'clipboard', {value:{
+            writeText: () => new Promise((resolve, reject) => {window.rejectCopy=reject})
+        }})""")
+        album = self.launch('art3d')
+        tiles = album.locator('#art3dicons button')
+        tiles.first.focus()
+        album.locator('summary').nth(1).click()
+        album.locator('#copy-name').click()
+        tiles.nth(1).focus()
+        self.page.evaluate('() => window.rejectCopy(new Error("denied"))')
+        self.assertTrue(album.locator('#manual-copy').is_hidden())
+        expect(tiles.nth(1)).to_be_focused()
+
+    def test_search_is_not_editable_behind_properties(self):
+        album = self.launch('art3d')
+        tile = album.locator('#art3dicons button').first
+        tile.press('Control+f')
+        query = album.locator('#photo-query')
+        query.fill('1.jpg')
+        album.locator('summary').first.click()
+        album.locator('#photo-properties').click()
+        expect(album.locator('#property-name')).to_contain_text('1.jpg')
+        self.assertFalse(query.is_visible())
+        album.locator('#dismiss-help').click()
+        expect(query).to_have_value('1.jpg')
+        expect(query).to_be_visible()
+
     def test_album(self):
         self.launch('art3d')
         tiles = self.page.locator('#art3dicons button')
