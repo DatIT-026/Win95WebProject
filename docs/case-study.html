@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Window behavior · Win95 case study</title>
+    <title>Which window owns focus? · Win95 case study</title>
     <link rel="icon" href="../favicon.png" />
     <style>
       * {
@@ -138,17 +138,28 @@
       <header>Win95 / Project notes</header>
       <article>
         <p class="byline">Ha Nguyen Tien Dat · Frontend developer · Personal project</p>
-        <h1>When should a window forget what you were doing?</h1>
+        <h1>Which window should keep the keyboard?</h1>
         <p>
-          A visitor starts a song, opens a game and switches to the Browser. If every hidden window
-          is treated as closed, the song stops and the game restarts. If nothing closes, audio may
-          continue after the visitor clicks ×.
+          A visitor opens a photo, returns to My Album and types a filename. The first letter
+          eliminates every match. The viewer closes as intended, but the next three letters
+          disappear. The search field has lost focus.
         </p>
         <p class="rule">
-          <strong>Decision</strong> · Switching or minimizing keeps a session. Closing ends it. Each
-          open window gets one taskbar button, including when minimized.
+          <strong>Acceptance rule</strong> · If a background window closes, the visitor can
+          keep typing in the active window without clicking again.
         </p>
-        <h2>What a visitor can observe</h2>
+        <h2>Why a local fix would miss the problem</h2>
+        <p>
+          The album owns the search results. The desktop owns the order of windows and decides
+          where focus goes. Refocusing the search field after every edit would also pull the
+          keyboard away from a visitor who had deliberately selected another control.
+          The fix belongs in the desktop’s window lifecycle.
+        </p>
+        <h2>Which activities survive a switch?</h2>
+        <p>
+          Closing, minimizing and moving to another task have different consequences.
+          The same rules explain what happens to a song, a game and a page preview.
+        </p>
         <table>
           <thead>
             <tr>
@@ -179,38 +190,32 @@
             </tr>
           </tbody>
         </table>
-        <h2>Two exceptions worth testing</h2>
-        <details open>
-          <summary>What if the visitor drags too far?</summary>
-          <p>
-            Constrain the entire window to the space above the taskbar. Recheck the bounds after a
-            resize. When many tasks are open, the numbered button gives access to every window and
-            to Arrange windows.
-          </p>
-        </details>
-        <details open>
-          <summary>What if another website refuses to load?</summary>
-          <p>
-            The preview cannot reliably report whether the site rendered. Keep an explicit link to
-            the requested address. Back follows requests made in this toolbar and leaves the desktop
-            intact.
-          </p>
-        </details>
-        <h2>Try this acceptance test</h2>
+        <h2>Reproduce the defect</h2>
         <ol>
-          <li>Open Radio, select a track and press Play.</li>
-          <li>
-            Minimize Radio. Open Browser, maximize it and use its Home button. The taskbar should
-            remain visible and the track should continue.
-          </li>
-          <li>
-            Restore Radio from the taskbar. Close it and open it again. Playback should have stopped
-            and the player should wait for Play.
-          </li>
+          <li>Open Images, open the first photo and select My Album on the taskbar.</li>
+          <li>Press Ctrl+F. Type <strong>zzzz</strong> one letter at a time in the bundled album.</li>
+          <li>Check that the viewer closes and that the input retains all four letters and focus.</li>
+          <li>Press Escape. The full collection should return.</li>
         </ol>
+        <details open>
+          <summary>What changed in the test?</summary>
+          <p>
+            The regression test sends four separate keystrokes. Pasting the same text or
+            setting the field value in a single step would miss the failure. The test also
+            checks the active element before it clears the filter.
+          </p>
+        </details>
+        <details open>
+          <summary>What if a clipboard request finishes late?</summary>
+          <p>
+            A blocked copy can produce a manual text field. If the visitor has already
+            selected a different image, the older response must leave that selection and
+            keyboard focus alone. A second test delays the clipboard failure to verify this.
+          </p>
+        </details>
         <p class="byline">
-          This retrospective explains decisions in the revised desktop. External sites and game
-          providers control their own content and saved progress.
+          The two focus regressions were reproduced against the previous candidate and
+          passed after the fix. See WIN-04 and IMG-04 in the specification.
         </p>
       </article>
       <footer>
