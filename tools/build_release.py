@@ -9,7 +9,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 from prepare_local_radio import wrap_audio
 
 ROOT = Path(__file__).resolve().parents[1]
-ARCHIVE = 'Win95WebProject-1.8.1.0-Offline.zip'
+ARCHIVE = 'Win95WebProject-1.8.2.0-Offline.zip'
 NOTICES = ('LICENSE', 'assets/js/vendor/FOS-LICENSE.txt', 'assets/img/profile/LICENSE.txt')
 
 # Only distribution files belong here. The album and playlist supply the media.

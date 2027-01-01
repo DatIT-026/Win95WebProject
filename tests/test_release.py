@@ -10,7 +10,7 @@ from zipfile import ZipFile
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
-ZIP = ROOT / 'dist/Win95WebProject-1.8.1.0-Offline.zip'
+ZIP = ROOT / 'dist/Win95WebProject-1.8.2.0-Offline.zip'
 
 
 def check_files(folder):
