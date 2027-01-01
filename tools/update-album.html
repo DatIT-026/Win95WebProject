@@ -213,6 +213,18 @@
       } finally { bitmap.close(); }
     }
 
+    // Bound catalog weight even for a collection with thousands of originals.
+    // The first screen needs no second network round trip for each tile.
+    async function gridPreview(blob) {
+      const bitmap = await createImageBitmap(blob);
+      try {
+        let small = await resized(bitmap, 112, 0.72);
+        if (small.size > 2200) small = await resized(bitmap, 96, 0.58);
+        const bytes = new Uint8Array(await small.arrayBuffer());
+        return btoa(String.fromCharCode(...bytes));
+      } finally { bitmap.close(); }
+    }
+
     async function originals(folder) {
       const files = new Map();
       const folded = new Set();
@@ -292,7 +304,7 @@
             (file.size < 40000 || previous.compact === null ||
              await intact(previous.compact, compactName.exec(previous.compact))) &&
             (!previous.preview || await intact(previous.preview, displayName.exec(previous.preview)))) {
-          next.push(previous);
+          next.push({...previous});
           continue;
         }
         const data = await render(file, !hasThumb);
@@ -319,6 +331,13 @@
         else changed.push(name);
       }
       if (files.size && !next.length) throw new Error('No readable photos found. Check these files — ' + skipped.join(', '));
+      for (const [index, item] of next.entries()) {
+        if (index >= 12) delete item.grid;
+        else if (typeof item.grid !== 'string' || staged.has(item.thumb)) {
+          const poster = staged.get(item.thumb) || await existing.get(item.thumb).getFile();
+          item.grid = await gridPreview(poster);
+        }
+      }
       const keep = new Set(next.map(p => p.thumb));
       if (keep.size !== next.length) throw new Error('Duplicate thumbnail names. Rename the photos and try again.');
       for (const photo of next) if (photo.preview) keep.add(photo.preview);

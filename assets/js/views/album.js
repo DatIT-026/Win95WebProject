@@ -65,7 +65,7 @@ function createAlbumView(album, viewer, model) {
     }
   }, { root: gallery, rootMargin: '160px 0px' });
 
-  function createTile({ file: name, thumb: preview }, index) {
+  function createTile({ file: name, thumb: preview, grid }, index) {
     const tile = document.createElement('button');
     tile.title = name;
     if (model.isClip(index)) tile.dataset.clip = 'true';
@@ -77,13 +77,19 @@ function createAlbumView(album, viewer, model) {
     thumb.title = name;
     thumb.loading = 'lazy';
     thumb.decoding = 'async';
+    const path = '3d/thumbs/' + encodeURIComponent(preview);
     thumb.onerror = () => {
+      if (thumb.src.startsWith('data:')) {
+        thumb.src = path;
+        return;
+      }
       thumb.onerror = null;
       if (model.isClip(index)) thumb.removeAttribute('src');
       else thumb.src = model.original(index);
     };
-    const path = '3d/thumbs/' + encodeURIComponent(preview);
-    if (previews) {
+    if (index < 12 && typeof grid === 'string' && grid.startsWith('UklGR')) {
+      thumb.src = 'data:image/webp;base64,' + grid;
+    } else if (previews) {
       thumb.dataset.src = path;
       previews.observe(thumb);
     } else thumb.src = path;

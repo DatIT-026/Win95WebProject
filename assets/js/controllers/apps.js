@@ -298,7 +298,7 @@ const DesktopApps = (() => {
         };
         if (window.requestIdleCallback) requestIdleCallback(warm);
         else warm();
-      }, 2500);
+      }, 900);
     }, { once: true });
   }
 
