@@ -1,5 +1,15 @@
 # Verification report
 
+## Version 1.8.2.5 hotfix
+
+The Edge recording shows bright RGB bands above windows that cover part of Catch Me If You Can. Chromium 158 on Linux rendered the original texture over the test frame but did not reproduce the full intensity seen in the recording. The regression checks measure the pixels that the desktop adds to a controlled black frame. They run without a live game server.
+
+- Open CMIYC, then overlap About Me, PC Care and Games. Check the exposed region above the front window during and after a drag, change focus and close the windows individually. The black region must remain black.
+- Load Genius over CMIYC. Genius must retain the original RGB pattern. Minimize and restore CMIYC and confirm the same frame remains connected.
+- Open Radio and expand Playlist. Confirm the track selector is hidden and the drawing area keeps its width. Pause, resize and resume. Check that playback resumes at the saved position and that dragging back to zero while paused returns to the picker.
+
+For a device check, repeat the window sequence in Edge on Windows at 125% display scaling with the real CMIYC title screen. Bring each foreground window to the front without dragging, then drag each one. Look for colored rectangles in the exposed area and confirm that the game still accepts input.
+
 ## Version 1.8.2.5
 
 The desktop regression suite ran with the local site, its disk equivalent and controlled responses for external embeds. Timing results and missed targets are reported separately in [performance](performance.md).

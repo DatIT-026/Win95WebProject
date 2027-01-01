@@ -34,6 +34,7 @@ The [desktop entry point](../index.html) and [Browser entry point](../app/browse
 - After the initial inline previews, each thumbnail starts loading when it approaches the gallery viewport. A 160-pixel vertical margin allows nearby previews to arrive before scrolling. Without IntersectionObserver, native lazy loading takes over. A failed photo thumbnail falls back to its original. A missing poster never fetches a video.
 - A selection change invalidates pending clipboard feedback. Reading image dimensions also checks that the result belongs to the current request. Closing the viewer cancels the slide timer.
 - The clock schedules its next update at a minute boundary. The repeating RGB mask ignores pointer events. Refresh retries icons and window bounds without rebuilding application frames.
+- When a loaded Catch Me If You Can window is visible, CSS puts the desktop mask behind the windows and repeats the tile on their own surfaces. Only the CMIYC title bar gets the tile in that window. This keeps the transparent texture off its game frame even when several windows overlap. Minimizing or closing CMIYC restores the usual single overlay. The game iframe, stacking order and input handlers remain unchanged.
 
 ## Embedded pages
 

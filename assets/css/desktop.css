@@ -1150,13 +1150,32 @@ fos-window::part(top) {
     width: 45px;
   }
 }
-/* Original RGB mask. Tile once over the entire desktop without intercepting input. */
+/* Use the original, non-interactive RGB mask over the desktop by default. */
 #fgbg {
   position: fixed;
   inset: 0;
   z-index: 9999;
   pointer-events: none;
   background: url('../img/bg.png') repeat;
+}
+
+/* A desktop-wide transparent texture can leave bright trails over CMIYC
+   when windows overlap. While that game is visible, keep the texture
+   behind its surface and apply the same tile locally to other windows. */
+#mainDesktop:has(> [name='cmiyc'][open]:not([minimized]) > iframe) ~ #fgbg {
+  z-index: 0;
+}
+#mainDesktop:has(> [name='cmiyc'][open]:not([minimized]) > iframe) > :is(fos-window, fos-bar)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  background: url('../img/bg.png') repeat;
+}
+/* Match the title height in the window component. */
+#mainDesktop > fos-window[name='cmiyc']::after {
+  height: 25px;
 }
 
 .frame-loading {

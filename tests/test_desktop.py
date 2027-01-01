@@ -776,6 +776,84 @@ class Desktop(unittest.TestCase):
         self.assertEqual(len(self.external), 8)
         self.assertEqual(len(set(self.external)), 4)
 
+    def test_game_pixels_during_window_drag(self):
+        # A still, opaque embed makes even a single extra RGB pass measurable.
+        self.page.route('https://itch.io/**', lambda r: r.fulfill(
+            content_type='text/html', body='<body style="background:black">'))
+        games = self.launch('games')
+        games.locator('fos-icon[href=cmiyc]').dblclick()
+        game = self.win('cmiyc')
+        games.evaluate('win => win.minimize()')
+        game.evaluate('win => win.fit(560, 24)')
+        mask = self.page.locator('#fgbg')
+        expect(mask).to_have_css('z-index', '9999')
+        game.locator('.game-placeholder button').click()
+        frame = game.locator('iframe').element_handle()
+        expect(game.frame_locator('iframe').locator('body')).to_have_css('background-color', 'rgb(0, 0, 0)')
+        box = game.locator('iframe').bounding_box()
+        region = dict(x=box['x'] + 38, y=box['y'] + 24, width=510, height=72)
+
+        def check_pixels(masked=False):
+            png = self.page.screenshot(clip=region)
+            peak = self.page.evaluate("""async png => {
+                const img = new Image();
+                img.src = 'data:image/png;base64,' + png;
+                await img.decode();
+                const canvas = document.createElement('canvas');
+                canvas.width = img.width;
+                canvas.height = img.height;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0);
+                const bytes = ctx.getImageData(0, 0, img.width, img.height).data;
+                let peak = 0;
+                for (let i = 0; i < bytes.length; i += 4)
+                    peak = Math.max(peak, bytes[i], bytes[i+1], bytes[i+2]);
+                return peak;
+            }""", b64encode(png).decode('ascii'))
+            if masked:
+                self.assertGreater(peak, 0, 'Other games should retain the original texture')
+            else:
+                self.assertEqual(peak, 0, 'RGB texture reached the CMIYC surface')
+
+        check_pixels()
+        # Recreate the overlapping stack in the report. About Me covers the
+        # lower left of the game, then PC Care moves across both windows.
+        about = self.launch('aboutme')
+        about.evaluate('win => win.fit(296, 192)')
+        check_pixels()
+        care = self.launch('thispc')
+        care.evaluate('(win, pos) => win.fit(pos.x, pos.y)', box)
+        mouse = self.page.mouse
+        mouse.move(box['x'] + 100, box['y'] + 12)
+        mouse.down()
+        mouse.move(box['x'] + 100, box['y'] + 180, steps=12)
+        check_pixels()
+        mouse.up()
+        check_pixels()
+        self.task('games').click()
+        games.evaluate('win => win.fit(780, 190)')
+        check_pixels()
+        games.locator('#close').click()
+        check_pixels()
+        care.locator('#close').click()
+        check_pixels()
+        about.locator('#close').click()
+        # Check another game's mask with and without CMIYC underneath.
+        other = self.win('genius')
+        other.evaluate('win => { win.open(); win.fit(560, 24); }')
+        other.locator('.game-placeholder button').click()
+        expect(other.frame_locator('iframe').locator('body')).to_have_css('background-color', 'rgb(0, 0, 0)')
+        check_pixels(masked=True)
+        game.evaluate('win => win.minimize()')
+        expect(mask).to_have_css('z-index', '9999')
+        check_pixels(masked=True)
+        other.locator('#close').click()
+        self.task('cmiyc').click()
+        self.assertTrue(frame.evaluate('node => node.isConnected'))
+        check_pixels()
+        game.locator('#close').click()
+        expect(mask).to_have_css('z-index', '9999')
+
     def test_small_screen(self):
         self.page.set_viewport_size({'width': 360, 'height': 640})
         self.page.locator('fos-icon[href="browser"]').tap()

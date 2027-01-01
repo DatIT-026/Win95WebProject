@@ -4,6 +4,8 @@ Run the commands from the repository root. The desktop is a static site. Python 
 
 ## 1. Review the changes
 
+For the 1.8.2.5 hotfix, compare against `2530eb5` to review only the Radio and window overlap changes. The offline download contains the same runtime paths as the original 1.8.2.5 distribution.
+
 Version 1.8.2.5 follows the playlist and clip release at `e8ded9b`. The cumulative bundle starts after `939a304`. To review just this update, use `e8ded9b` as the base in the commands below. The npm manifest uses `1.8.2+5` and records the full four-part number in `desktopRelease`.
 
 ```sh
@@ -76,12 +78,12 @@ The package test extracts the archive to a temporary path with spaces, compares 
 
 ## 4. Publish after review
 
-Use a feature branch so the existing default branch remains available during review. If the branch is named `fix/1.8.2.5`, publish that branch only when ready.
+Use a feature branch so the existing default branch remains available during review. If the branch is named `fix/1.8.2.5-hotfix`, publish that branch only when ready.
 
 ```sh
 git fetch origin
 git log --oneline HEAD..origin/main
-git push --set-upstream origin fix/1.8.2.5
+git push --set-upstream origin fix/1.8.2.5-hotfix
 ```
 
 If the log lists new work on main, reconcile it on the review branch and rerun verification. Open a pull request against `main`, review the individual commits and check the workflow result. Choose **Create a merge commit** to preserve the existing commit history. A fast-forward also preserves it when permitted. Avoid squashing this sequence.
