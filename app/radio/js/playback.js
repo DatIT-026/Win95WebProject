@@ -13,6 +13,129 @@ window.addEventListener('load', () => {
   let pending;
   let direct;
 
+  document.body.append(document.getElementById('controls').content.cloneNode(true));
+  const get = id => document.getElementById(id);
+  const queue = get('queue');
+  const toggle = get('toggle');
+  const seek = get('seek');
+  const songs = get('songs');
+  const active = () => direct || audio;
+  const stamp = seconds => Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0');
+  const narrow = matchMedia('(max-width: 559px)');
+  let playWhenReady = false;
+  let current;
+  playlist.setAttribute('aria-label', 'Select track');
+  for (const control of document.querySelectorAll('#transport [title]')) {
+    control.setAttribute('aria-label', control.title);
+  }
+
+  function expand(open) {
+    queue.hidden = !open;
+    document.body.classList.toggle('expanded', open);
+    get('showQueue').setAttribute('aria-expanded', String(open));
+    panel.inert = open && narrow.matches;
+    if (open) current.scrollIntoView({block: 'nearest'});
+  }
+  get('showQueue').onclick = () => expand(queue.hidden);
+  get('hideQueue').onclick = () => {
+    expand(false);
+    get('showQueue').focus();
+  };
+  narrow.addEventListener('change', () => expand(!queue.hidden));
+
+  function progress() {
+    const media = active();
+    const duration = Number.isFinite(media.duration) ? media.duration : 0;
+    seek.disabled = !duration;
+    seek.max = duration;
+    seek.value = media.currentTime;
+    const elapsed = stamp(media.currentTime);
+    seek.setAttribute('aria-valuetext', elapsed);
+    get('clock').textContent = elapsed + ' / ' + stamp(duration || radio.playlist[playlist.selectedIndex].seconds);
+  }
+
+  function refresh() {
+    const media = active();
+    const playing = playWhenReady || !media.paused;
+    const loading = pending || (playing && media.readyState < 3);
+    toggle.title = playing ? 'Pause' : 'Play';
+    toggle.setAttribute('aria-label', toggle.title);
+    toggle.classList.toggle('playing', playing);
+    button.classList.toggle('playing', !!direct && playing);
+    get('state').textContent = get('message') ? 'Error' : loading ? 'Loading' :
+      playing ? 'Playing' : media.currentTime ? 'Paused' : 'Ready';
+    progress();
+  }
+
+  function trackChanged() {
+    current?.removeAttribute('aria-current');
+    const i = playlist.selectedIndex;
+    current = songs.children[i];
+    current.setAttribute('aria-current', 'true');
+    if (!queue.hidden) current.scrollIntoView({block: 'nearest'});
+    get('track').textContent = get('track').title = (i + 1) + '. ' + radio.playlist[i].name;
+    refresh();
+  }
+
+  function choose(index) {
+    const count = radio.playlist.length;
+    index = (index + count) % count;
+    if (index !== playlist.selectedIndex) {
+      playlist.selectedIndex = index;
+      playlist.dispatchEvent(new Event('change'));
+    } else if (!pending) active().currentTime = 0;
+    if (pending) playWhenReady = true;
+    else if (active().paused) button.click();
+    refresh();
+  }
+
+  get('count').textContent = '(' + radio.playlist.length + ')';
+  radio.playlist.forEach((track, index) => {
+    const item = document.createElement('button');
+    const name = document.createElement('span');
+    const length = document.createElement('small');
+    name.textContent = track.name;
+    length.textContent = stamp(track.seconds);
+    item.append(String(index + 1) + '.', name, length);
+    item.onclick = () => {
+      if (narrow.matches) expand(false);
+      choose(index);
+    };
+    songs.append(item);
+  });
+  get('prev').onclick = () => choose(playlist.selectedIndex - 1);
+  get('forward').onclick = () => choose(playlist.selectedIndex + 1);
+  get('restart').onclick = () => choose(playlist.selectedIndex);
+  get('stop').onclick = () => {
+    playWhenReady = false;
+    active().pause();
+    if (!pending) active().currentTime = 0;
+    refresh();
+  };
+  toggle.onclick = () => {
+    if (pending) playWhenReady = !playWhenReady;
+    else button.click();
+    refresh();
+  };
+  seek.oninput = () => {
+    active().currentTime = seek.valueAsNumber;
+    progress();
+  };
+
+  function observe(media) {
+    media.ontimeupdate = () => { if (active() === media) progress(); };
+    for (const event of ['loadedmetadata', 'playing', 'waiting', 'play', 'pause', 'error']) {
+      media.addEventListener(event, () => { if (active() === media) refresh(); });
+    }
+    media.onended = () => {
+      if (media !== active() || !media.ended) return;
+      reset();
+      if (playlist.selectedIndex + 1 < radio.playlist.length) choose(playlist.selectedIndex + 1);
+      else refresh();
+    };
+  }
+  observe(audio);
+
   function reset() {
     document.getElementById('message')?.remove();
     button.textContent = 'Play';
@@ -20,7 +143,8 @@ window.addEventListener('load', () => {
 
   function playbackError(error) {
     if (error?.name === 'AbortError') return;
-    audio.pause();
+    active().pause();
+    showPaused();
     clearBusy();
     reset();
     const message = document.createElement('span');
@@ -29,6 +153,7 @@ window.addEventListener('load', () => {
     message.style.color = 'white';
     message.textContent = 'Unable to play this file. Try another track.';
     button.before(message);
+    refresh();
   }
 
   function stopDirect() {
@@ -45,10 +170,12 @@ window.addEventListener('load', () => {
     direct = new Audio();
     direct.preload = 'none';
     direct.src = audio.src;
-    direct.onended = reset;
+    observe(direct);
+    direct.onpause = () => { if (direct?.paused) button.textContent = 'Play'; };
   }
 
   function prepare() {
+    playWhenReady = false;
     stopDirect();
     reset();
     if (location.protocol !== 'file:') return;
@@ -67,6 +194,11 @@ window.addEventListener('load', () => {
       if (script.audio) audio.src = script.audio;
       else useDirectPlayback();
       button.disabled = false;
+      if (playWhenReady) {
+        playWhenReady = false;
+        button.click();
+      }
+      refresh();
     };
     document.head.append(script);
   }
@@ -96,11 +228,14 @@ window.addEventListener('load', () => {
   const warmup = setTimeout(primeTrack, 100);
   playlist.addEventListener('change', () => {
     clearTimeout(warmup);
-    primeTrack();
+    showPaused();
     clearBusy();
     prepare();
+    trackChanged();
+    primeTrack();
   });
   prepare();
+  trackChanged();
   audio.addEventListener('error', playbackError);
 
   button.addEventListener(
@@ -108,6 +243,7 @@ window.addEventListener('load', () => {
     (event) => {
       reset();
       if (audio.error) audio.load();
+      if (direct?.error) direct.load();
       if (!direct && !radio.canPlay) {
         try {
           radio.init();
@@ -140,9 +276,14 @@ window.addEventListener('load', () => {
   );
 
   document.addEventListener('keydown', (event) => {
-    if (audio.paused || ![' ', 'Enter'].includes(event.key)) return;
+    if (event.key === 'Escape' && !queue.hidden) {
+      event.stopPropagation();
+      get('hideQueue').click();
+      return;
+    }
+    if (event.target.closest('footer, aside, select') || active().paused || ![' ', 'Enter'].includes(event.key)) return;
     event.preventDefault();
-    if (!event.repeat) audio.pause();
+    if (!event.repeat) active().pause();
   });
   window.addEventListener('pagehide', (event) => {
     if (event.persisted) return;

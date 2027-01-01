@@ -431,7 +431,7 @@ class Desktop(unittest.TestCase):
                 const rect = canvas.getBoundingClientRect();
                 return root.clientWidth === innerWidth && root.clientHeight === innerHeight &&
                     root.scrollWidth === root.clientWidth && root.scrollHeight === root.clientHeight &&
-                    Math.abs(rect.width - innerWidth) < 1 && Math.abs(rect.height - innerHeight) < 1;
+                    Math.abs(rect.width - innerWidth) < 1 && Math.abs(rect.bottom - document.querySelector('footer').getBoundingClientRect().top) < 1;
             }""")
             frame.locator('canvas:visible').click()
             expect(frame.locator('#playlist')).to_be_visible()
