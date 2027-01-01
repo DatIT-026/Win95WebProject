@@ -2,7 +2,9 @@
 
 ## Listening
 
-Select a song and press **Play**, or open **Playlist** and click a title to start it. On a phone the list closes when you choose a song. On a wide screen you can leave it open on the right. Click **Playlist** again or use **×** to close it.
+Select a song and press **Play**, or open **Playlist** and click a title to start it. On a phone the list closes when you choose a song. On a wide screen you can leave it open on the right. The status strip shows the selected track, playback state and elapsed time. The list shows individual durations and the total playing time.
+
+With the list open, use **↑** or **↓** to move between tracks. **Home** and **End** jump to the first and last tracks. **Enter** plays the focused track. Close the list with **Esc**, **×** or the **Playlist** button.
 
 | Control | Result |
 | --- | --- |

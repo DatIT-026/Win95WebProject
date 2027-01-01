@@ -1,7 +1,7 @@
 {
   "name": "win95-web-project",
-  "version": "1.8.2",
-  "desktopRelease": "1.8.2.0",
+  "version": "1.8.2+5",
+  "desktopRelease": "1.8.2.5",
   "private": true,
   "type": "commonjs",
   "scripts": {

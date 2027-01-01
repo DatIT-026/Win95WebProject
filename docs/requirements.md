@@ -1,6 +1,6 @@
 # Functional specification
 
-**Product** · Win95 Web Project 1.8.2.0
+**Product** · Win95 Web Project 1.8.2.5
 
 **Audience** · Visitors, maintainers and reviewers
 
@@ -45,6 +45,8 @@ Maximizing changes size independently of focus. Minimized windows remain reachab
 | MEDIA-02 | A track is missing or Web Audio is unavailable | The next available track remains playable. Direct playback may omit the visualizer. |
 | MEDIA-03 | Switch songs and use the toolbar | The selected title, playback state and position follow the active source. Only the last requested song plays after rapid changes. |
 | MEDIA-04 | Sync the MP3 folder | Preserve retained titles and order. Confirm clearing an empty folder. Rebuild local playback copies without changing the source MP3s. |
+| MEDIA-05 | Maximize, restore, rotate or open Playlist during playback | The canvas fits the space above the controls. Circles stay round. Playback continues and the toolbar remains reachable. |
+| MEDIA-06 | Browse the playlist | Each row identifies a track and duration. Arrow keys move focus, Enter selects a track and Escape returns focus to Playlist. A narrow screen closes the list after a selection. |
 | GAME-01 | Select any of the four games | Wait for Load Game before mounting an online frame. Closing the game removes it. |
 | PC-01 | Click Scan Now repeatedly | Only one progress cycle runs. Reopening clears progress and the fixed message. This application reads no device files. |
 | IMG-01 | Open an album tile and navigate | Display the selected photo and its original filename. Keep the original available for saving. Left and Right wrap within the visible order. Escape closes the active viewer. |

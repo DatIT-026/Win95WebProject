@@ -1,6 +1,6 @@
 # Architecture and design decisions
 
-**Scope** · Version 1.8.2.0 keeps a static desktop, three standalone applications and remote game frames. The application must run both from a GitHub Pages subdirectory and from an extracted folder.
+**Scope** · Version 1.8.2.5 keeps a static desktop, three standalone applications and remote game frames. The application must run both from a GitHub Pages subdirectory and from an extracted folder.
 
 ## How a window opens
 
@@ -13,7 +13,7 @@ The visible stack has one active window when nonempty. Closing a background wind
 
 ## Window preparation
 
-The initial page contains the desktop shell. The browser can discover the six shortcut icons during HTML parsing. Static files for unopened apps can enter the HTTP cache after an intentional mouse hover or idle time. A hint never creates an iframe, instantiates Radio, starts a game or downloads original media. The album catalog contains up to 12 small tile previews. Each app still has a normal first-open path if the hint is ignored. [Performance measurements](performance.md) cover both paths.
+The initial page contains the desktop shell. The browser can discover the six shortcut icons during HTML parsing. Static files for unopened apps can enter the HTTP cache on hover, on touch or during idle time. A visitor who opens an app immediately also starts the warmup. When a frame opens, the browser can fetch its CSS and scripts in parallel with the HTML. Data Saver and slow connection hints suppress speculative requests. A hint never creates an iframe, instantiates Radio, starts a game or downloads original media. The album catalog contains up to 12 small tile previews. Each app still has a normal first-open path if the hint is ignored. [Performance measurements](performance.md) cover both paths.
 
 ## Model, view and controller boundaries
 
@@ -25,7 +25,7 @@ The desktop, album and Browser each have a small model that can run in Node with
 | My Album | [Catalog, selection, search and favorites](../assets/js/models/album.js) | [Tiles, labels and properties](../assets/js/views/album.js) | [Commands, persistence and viewer](../assets/js/controllers/album.js) |
 | Browser | [Address parsing and history](../app/browser/models/navigation.js) | [Toolbar and preview layout](../app/browser/views/browser.js) | [Navigation events and preview requests](../app/browser/controllers/browser.js) |
 
-The [desktop entry point](../index.html) and [Browser entry point](../app/browser/index.html) use ordered classic scripts. This keeps local file support and avoids a runtime dependency on a module server. An application that already has one small task can remain self-contained. PC Care has a single progress controller. Radio retains its original renderer and separate playback adapter.
+The [desktop entry point](../index.html) and [Browser entry point](../app/browser/index.html) use ordered classic scripts. This keeps local file support and avoids a runtime dependency on a module server. An application that already has one small task can remain self-contained. PC Care has a single progress controller. Radio keeps the original effects and a separate playback adapter.
 
 ## Session and input rules
 
@@ -49,6 +49,8 @@ The [music catalog](../app/radio/radio-file/tracks.js) supplies names, file path
 
 The [playback adapter](../app/radio/js/playback.js) prepares the selected track. On local file origins a generated classic script supplies an audio data URL to Web Audio. If that copy or Web Audio is unavailable, the MP3 can still play through a separate media element without the effect. The normal web path uses the MP3 directly.
 
-The playlist drawer docks to the right at 560 CSS pixels. Narrower windows use a dismissible overlay. Software WebGL renderers that would stall during shader compilation use the five original 2D effects.
+From 560 CSS pixels, the playlist sits on the right. It grows with the number of tracks until the list needs to scroll. Narrower windows use an overlay and dismiss it on selection. Software WebGL renderers that would stall during shader compilation use the five original 2D effects.
 
-The six animation source files and the Radio entry script match the 1.7.2.0 baseline. The CSS fits the canvas into the available area without changing its drawing algorithm. The [release builder](../tools/build_release.py) derives local wrappers from the actual playlist and the album files from [the catalog](../3d/photos.js). Local audio wrappers stay out of version control. The catalog and both sizes of generated image assets ship with the site.
+The six original animation files are unchanged. A CSS grid reserves space for the toolbar. The [renderer](../app/radio/js/main.js) observes the remaining area and updates the waveform sample spacing, center, WebGL viewport and shader resolution. A single scale factor preserves the aspect ratio. The 2D drawing buffer is capped at 2560 × 1440 and the rain shader at 1280 × 720. Resizing leaves the audio source and animation loop running.
+
+The [release builder](../tools/build_release.py) derives local wrappers from the actual playlist and the album files from [the catalog](../3d/photos.js). Local audio wrappers stay out of version control. The catalog and both sizes of generated image assets ship with the site.

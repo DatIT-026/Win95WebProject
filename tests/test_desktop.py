@@ -378,7 +378,7 @@ class Desktop(unittest.TestCase):
             self.assertEqual(self.page.locator('.start-label').bounding_box(),dict(x=10,y=y,width=72,height=32))
             self.assertEqual(self.page.locator('#clock').bounding_box(),dict(x=w-72,y=y,width=62,height=32))
             self.page.locator('fos-menu').tap()
-            expect(self.page.locator('.menu-list strong')).to_have_text('Menu (1.8.2.0)')
+            expect(self.page.locator('.menu-list strong')).to_have_text('Menu (1.8.2.5)')
             # Reference 1.7.2.0 at 100%: 162px content, 16px insets, 1px borders.
             box = self.page.locator('.menu-list').bounding_box()
             label = self.page.locator('.menu-list strong').bounding_box()
@@ -1759,6 +1759,35 @@ class Desktop(unittest.TestCase):
             return list.left >= area.right && list.height < area.height &&
                    songs.scrollHeight <= songs.clientHeight + 1;
         }"""))
+
+    def test_playlist_long_catalog(self):
+        # Reuse one local recording so a long list does not require extra media.
+        titles = [{'name': f'Track {i} • ' + 'Nhạc' * 13, 'file': 'Lemon-Tree.mp3',
+                   'seconds': 186, 'version': str(i)} for i in range(120)]
+        self.page.route('**/radio-file/tracks.js', lambda r: r.fulfill(
+            content_type='application/javascript', body='window.radioTracks = ' + json.dumps(titles)))
+        self.page.set_viewport_size(dict(width=320, height=480))
+        win = self.launch('radio')
+        frame = win.locator('iframe').element_handle().content_frame()
+        frame.locator('#showQueue').tap()
+        expect(frame.locator('#count')).to_have_text('120 tracks')
+        rows = frame.locator('#songs button')
+        rows.first.press('End')
+        expect(rows.last).to_be_focused()
+        self.assertTrue(frame.evaluate("""() => {
+            const songs = document.getElementById('songs');
+            const list = songs.getBoundingClientRect();
+            const last = songs.lastElementChild.getBoundingClientRect();
+            return songs.scrollTop > 0 && songs.scrollWidth <= songs.clientWidth &&
+                   last.bottom <= list.bottom + 1 && list.bottom <= document.querySelector('footer').offsetTop;
+        }"""))
+        rows.last.tap()
+        expect(frame.locator('#queue')).to_be_hidden()
+        expect(frame.locator('#playlist')).to_have_value('119')
+        frame.wait_for_function("radio.player.currentTime > .05")
+        frame.locator('#showQueue').tap()
+        expect(rows.last).to_have_attribute('aria-current', 'true')
+        expect(rows.last).to_be_in_viewport()
 
     def test_playlist_controls(self):
         for url, width, height in ((self.base, 1280, 800), ((self.root / 'index.html').as_uri(), 393, 852)):

@@ -1,6 +1,6 @@
 # Win95 Web Project
 
-**1.8.2.0** · A desktop portfolio with a music player, a photo and video album, and an offline edition.
+**1.8.2.5** · A desktop portfolio with a music player, a photo and video album, and an offline edition.
 
 Explore Ha Nguyen Tien Dat’s portfolio through a Windows 95 desktop in your browser. Open **About** to meet the author, browse the photo album or play music while you explore. No installation or account is required.
 
@@ -13,7 +13,7 @@ Explore Ha Nguyen Tien Dat’s portfolio through a Windows 95 desktop in your br
 ### Explore the desktop
 
 1. [Open the site](https://datit-026.github.io/Win95WebProject/). Double-click an icon with a mouse, tap it on a phone or choose an application from **Start**.
-2. Open **Radio**, open **Playlist** and choose a song. Use the controls below the waveform to pause, seek, restart or switch songs.
+2. In **Radio**, select **Playlist** and choose a song. Press **Esc** to hide the list. Use the controls below the waveform to pause, seek, restart or switch songs.
 3. Open **Images** and select a photo. Swipe or use the arrow keys to browse. Right-click or hold a photo to set it as wallpaper. A play badge marks a video when the album includes clips.
 4. Return to **Radio** from the taskbar. Minimizing keeps your session alive. Closing the window ends it.
 
@@ -69,7 +69,7 @@ The [pull request workflow](.github/workflows/checks.yml) checks both the source
 
 | Situation | What to expect |
 | --- | --- |
-| Slow connection | The first visit and uncached photos can exceed 500 ms. The album can show a lower-resolution copy while you browse. |
+| Slow connection | A first visit, opening an uncached app or loading a photo can take over 500 ms. The album can show a lower-resolution copy while you browse. |
 | Radio starts quietly | A browser may defer buffering. Some tracks also begin with a quiet introduction. |
 | Offline or blocked website | Games and external pages require a connection. Use **Open in new tab** if a site blocks embedding. |
 | PC Care | The progress display is decorative. It does not inspect your device or detect malware. |
