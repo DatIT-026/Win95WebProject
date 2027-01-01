@@ -1422,6 +1422,9 @@ class Desktop(unittest.TestCase):
     def test_profile_and_album_inputs(self):
         self.page.set_viewport_size(dict(width=393, height=852))
         profile = self.launch('aboutme')
+        expect(profile.locator('.identity li').first).to_have_text('FPT University (2024 - Present)')
+        expect(profile.get_by_role('link', name='YouTube Channel')).to_have_attribute(
+            'href', 'https://www.youtube.com/@firehelper_team1236')
         for width in [280, 320, 360, 375, 393, 430, 768, 1366]:
             self.page.set_viewport_size(dict(width=width, height=852))
             self.assertTrue(profile.locator('.identity li').evaluate_all("""rows => rows.every(row => {
