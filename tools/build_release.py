@@ -40,6 +40,8 @@ def media():
     entries = json.loads(source.split('=', 1)[1].strip().removesuffix(';'))
     for entry in entries:
         media_files = [('file', '3d/'), ('thumb', '3d/thumbs/')]
+        if entry.get('compact'):
+            media_files.append(('compact', '3d/thumbs/'))
         if 'preview' in entry:
             media_files.append(('preview', '3d/thumbs/'))
         for key, folder in media_files:

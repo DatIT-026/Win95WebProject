@@ -107,13 +107,37 @@ function setupAlbum(desktop) {
     viewer.querySelector('#img-counter').textContent = model.visible.indexOf(viewing) + 1 + '/' + model.visible.length;
   }
 
+  // Reuse the decoded tile while the larger display image is in flight.
+  const quick = new Image();
+  quick.alt = '';
+  quick.className = 'quick-photo';
+  quick.hidden = true;
+  slideArea.append(quick);
+  let lastChange = -Infinity;
+  let upgrade;
   function show(index) {
     select(index);
     viewing = model.selected;
     const name = model.names[viewing];
     viewer.querySelector('#image-status').textContent = 'Loading…';
     image.decoding = 'async';
-    image.src = model.display(viewing);
+    clearTimeout(upgrade);
+    const thumb = tiles[viewing]?.querySelector('img');
+    quick.hidden = !thumb?.naturalWidth;
+    if (!quick.hidden) quick.src = thumb.currentSrc || thumb.src;
+    image.style.visibility = quick.hidden ? '' : 'hidden';
+    image.fetchPriority = 'high';
+    const now = performance.now();
+    const load = () => {
+      const small = (slideArea.clientWidth || innerWidth) <= 520 || navigator.connection?.saveData ||
+        ['slow-2g', '2g', '3g'].includes(navigator.connection?.effectiveType);
+      image.src = small ? model.compact(viewing) : model.display(viewing);
+    };
+    if (!quick.hidden && now - lastChange < 150) {
+      image.removeAttribute('src');
+      upgrade = setTimeout(load, 90);
+    } else load();
+    lastChange = now;
     image.alt = name;
     updateCounter();
     scheduleSlide();
@@ -379,11 +403,20 @@ function setupAlbum(desktop) {
   album.querySelector('#album-keys').onclick = () => showPanel('album-shortcuts');
   album.querySelector('#dismiss-help').onclick = dismissHelp;
 
-  image.onload = updateHint;
+  image.onload = () => {
+    if (!image.complete || !image.naturalWidth || !image.hasAttribute('src')) return;
+    image.style.visibility = '';
+    quick.hidden = true;
+    updateHint();
+  };
   image.onerror = () => {
     const src = image.getAttribute('src');
     if (!src) return;
     const original = model.original(viewing);
+    if (src !== original && src !== model.display(viewing)) {
+      image.src = model.display(viewing);
+      return;
+    }
     if (src !== original) {
       image.src = original;
       return;
@@ -395,6 +428,10 @@ function setupAlbum(desktop) {
   viewer.addEventListener('fos-close', () => {
     slideShow = false;
     clearTimeout(slideTimer);
+    clearTimeout(upgrade);
+    lastChange = -Infinity;
+    quick.hidden = true;
+    quick.removeAttribute('src');
     image.removeAttribute('src');
   });
   viewer.addEventListener('keydown', (event) => {

@@ -53,6 +53,12 @@ class AlbumModel {
       return { width, height };
   }
 
+  compact(index) {
+    const name = this.#entries[index].compact;
+    return typeof name === 'string' && /^compact-[a-f0-9]{24}-[a-f0-9]{16}\.webp$/.test(name)
+      ? '3d/thumbs/' + name : this.display(index);
+  }
+
   display(index) {
     const name = this.#entries[index].preview;
     return typeof name === 'string' && /^view-[a-f0-9]{24}-[a-f0-9]{16}\.webp$/.test(name)
