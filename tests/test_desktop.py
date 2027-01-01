@@ -478,10 +478,53 @@ class Desktop(unittest.TestCase):
             self.assertTrue(7000 <= delay <= 14000)
             expect(ui.locator('canvas').first).to_be_visible()
         win.locator('#max').click()
-        frame.wait_for_function('canvas.width === innerWidth && canvas.height === innerHeight')
+        frame.wait_for_function("""() => canvas.width === innerWidth &&
+            canvas.height === document.querySelector('footer').offsetTop && canvas.height < innerHeight""")
         self.assertEqual(frame.evaluate('animation.constructor.name'),'Animation06')
         ui.locator('canvas:visible').click()
         expect(ui.locator('#playlist')).to_be_visible()
+
+    def test_radio_resize_during_playback(self):
+        win = self.launch('radio')
+        frame = win.locator('iframe').element_handle().content_frame()
+        frame.wait_for_selector('#btnPlay')
+        # Run the same waveform through the sequence in the desktop recording.
+        frame.evaluate("Math.random = () => 0.05")
+        frame.locator('#btnPlay').click()
+        frame.wait_for_function('radio.player.currentTime > .1 && animation instanceof Animation01')
+        for action in (win.locator('#max'), frame.locator('#showQueue'),
+                       frame.locator('#hideQueue'), win.locator('#max')):
+            before = frame.evaluate('radio.player.currentTime')
+            action.click()
+            frame.wait_for_function("""start => {
+                const rect = canvas.getBoundingClientRect();
+                const matrix = c.getTransform();
+                return !radio.player.paused && radio.player.currentTime > start &&
+                    Math.abs(canvas.width - rect.width) <= 1 && Math.abs(canvas.height - rect.height) <= 1 &&
+                    matrix.a === matrix.d && Math.abs(animation.sliceWidth * radio.bufferLength * matrix.a - rect.width) <= 1;
+            }""", arg=before)
+
+    def test_radio_rain_resolution(self):
+        # Exercise the standalone shader even when the normal software path
+        # skips it. Inspect its actual viewport and uniform without timing a draw.
+        self.page.goto(self.base + 'app/radio/index.html')
+        if not self.page.evaluate('!!gl'):
+            self.skipTest('WebGL is unavailable')
+        self.page.evaluate("""() => {
+            animation = new Animation07();
+            changeCanvas('webgl');
+        }""")
+        for width, height in [(640, 450), (1917, 836), (393, 710), (710, 320)]:
+            self.page.set_viewport_size(dict(width=width, height=height))
+            self.page.wait_for_function("""() => {
+                const rect = canvasgl.getBoundingClientRect();
+                const {program, uniformLocations} = animation.programInfo;
+                const [x, y] = gl.getUniform(program, uniformLocations.resolution);
+                const [, , vw, vh] = gl.getParameter(gl.VIEWPORT);
+                return x === vw && y === vh && vw === gl.drawingBufferWidth && vh === gl.drawingBufferHeight &&
+                    Math.abs(vw / rect.width - vh / rect.height) <= 1 / Math.min(rect.width, rect.height) &&
+                    vw <= 1280 && vh <= 720 && rect.bottom === document.querySelector('footer').getBoundingClientRect().top;
+            }""")
 
     def test_radio_canvas_fit(self):
         # A fractional desktop scale can round innerWidth up and trigger both scrollbars.
@@ -508,6 +551,7 @@ class Desktop(unittest.TestCase):
                 const rect = canvas.getBoundingClientRect();
                 return root.clientWidth === innerWidth && root.clientHeight === innerHeight &&
                     root.scrollWidth === root.clientWidth && root.scrollHeight === root.clientHeight &&
+                    Math.abs(canvas.width - rect.width) < 1 && Math.abs(canvas.height - rect.height) < 1 &&
                     Math.abs(rect.width - innerWidth) < 1 && Math.abs(rect.bottom - document.querySelector('footer').getBoundingClientRect().top) < 1;
             }""")
             frame.locator('canvas:visible').click()

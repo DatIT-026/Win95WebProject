@@ -19,10 +19,10 @@ button {
 button:active, button[aria-expanded=true] { box-shadow: var(--sunken); background: #ddd; }
 button:focus-visible { outline: 1px dotted; outline-offset: -5px; }
 button:disabled { color: #777; }
-canvas, #pause {
-  position: absolute; top: 0; left: 0;
-  width: calc(100% - var(--side)); height: calc(100% - var(--dock));
+#stage {
+  position: absolute; inset: 0 var(--side) var(--dock) 0; overflow: hidden;
 }
+canvas, #pause { position: absolute; inset: 0; width: 100%; height: 100%; }
 #pause {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: min(18px, 4vh); background: #000; text-align: center;
