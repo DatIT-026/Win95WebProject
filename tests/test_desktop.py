@@ -301,7 +301,7 @@ class Desktop(unittest.TestCase):
             self.assertEqual(self.page.locator('.start-label').bounding_box(),dict(x=10,y=y,width=72,height=32))
             self.assertEqual(self.page.locator('#clock').bounding_box(),dict(x=w-72,y=y,width=62,height=32))
             self.page.locator('fos-menu').tap()
-            expect(self.page.locator('.menu-list strong')).to_have_text('Menu (1.8)')
+            expect(self.page.locator('.menu-list strong')).to_have_text('Menu (1.8.1.0)')
             # Reference 1.7.2.0 at 100%: 162px content, 16px insets, 1px borders.
             box = self.page.locator('.menu-list').bounding_box()
             label = self.page.locator('.menu-list strong').bounding_box()
