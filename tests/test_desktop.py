@@ -514,7 +514,7 @@ class Desktop(unittest.TestCase):
             animation = new Animation07();
             changeCanvas('webgl');
         }""")
-        for width, height in [(640, 450), (1917, 836), (393, 710), (710, 320)]:
+        for width, height in [(640, 450), (1917, 836), (393, 710), (710, 320), (3840, 2160)]:
             self.page.set_viewport_size(dict(width=width, height=height))
             self.page.wait_for_function("""() => {
                 const rect = canvasgl.getBoundingClientRect();
@@ -523,6 +523,8 @@ class Desktop(unittest.TestCase):
                 const [, , vw, vh] = gl.getParameter(gl.VIEWPORT);
                 return x === vw && y === vh && vw === gl.drawingBufferWidth && vh === gl.drawingBufferHeight &&
                     Math.abs(vw / rect.width - vh / rect.height) <= 1 / Math.min(rect.width, rect.height) &&
+                    canvas.width <= 2560 && canvas.height <= 1440 &&
+                    Math.abs(canvas.width / rect.width - canvas.height / rect.height) <= 1 / Math.min(rect.width, rect.height) &&
                     vw <= 1280 && vh <= 720 && rect.bottom === document.querySelector('footer').getBoundingClientRect().top;
             }""")
 
@@ -1730,6 +1732,33 @@ class Desktop(unittest.TestCase):
             self.assertTrue(all(result.values()), (width, height, result))
         frame.locator('#hideQueue').click()
         expect(frame.locator('#queue')).to_be_hidden()
+
+    def test_playlist_keyboard_and_size(self):
+        win = self.launch('radio')
+        frame = win.locator('iframe').element_handle().content_frame()
+        toggle = frame.locator('#showQueue')
+        toggle.press('Enter')
+        rows = frame.locator('#songs button')
+        expect(rows.first).to_be_focused()
+        rows.first.press('End')
+        expect(rows.last).to_be_focused()
+        rows.last.press('ArrowDown')
+        expect(rows.first).to_be_focused()
+        rows.first.press('ArrowUp')
+        expect(rows.last).to_be_focused()
+        expect(frame.locator('#playlist')).to_have_value('0')
+        expect(frame.locator('#count')).to_have_text('5 tracks')
+        rows.last.press('Escape')
+        expect(toggle).to_be_focused()
+        expect(frame.locator('#queue')).to_be_hidden()
+        win.locator('#max').click()
+        toggle.click()
+        self.assertTrue(frame.evaluate("""() => {
+            const list = document.querySelector('#queue').getBoundingClientRect();
+            const area = document.querySelector('#stage').getBoundingClientRect();
+            return list.left >= area.right && list.height < area.height &&
+                   songs.scrollHeight <= songs.clientHeight + 1;
+        }"""))
 
     def test_playlist_controls(self):
         for url, width, height in ((self.base, 1280, 800), ((self.root / 'index.html').as_uri(), 393, 852)):

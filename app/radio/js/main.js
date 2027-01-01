@@ -4,6 +4,7 @@ function init(){
 
 	iAnim = 0;
 	const stage = document.getElementById('stage');
+	document.querySelector('footer').hidden = false;
 	radio = new Radio();
 
 	canvas = document.createElement('canvas');
@@ -145,16 +146,21 @@ function togglePlay(e){
 function resizeVisual(stage) {
 	const width = stage.clientWidth;
 	const height = stage.clientHeight;
-	if (!width || !height || (w && width === canvas.width && height === canvas.height)) return;
-
-	canvas.width = width;
-	canvas.height = height;
+	if (!width || !height) return;
+	// At most 256 audio samples draw bars at a pitch of 10 pixels.
+	// Bound the backing store on 4K monitors without stretching either axis.
+	const density = Math.min(1, 2560 / width, 1440 / height);
+	const pixelsX = Math.max(1, Math.round(width * density));
+	const pixelsY = Math.max(1, Math.round(height * density));
+	if (w && pixelsX === canvas.width && pixelsY === canvas.height) return;
+	canvas.width = pixelsX;
+	canvas.height = pixelsY;
 	// The circular effects use fixed sample radii. Fit short landscape views
 	// by applying the same factor on both axes.
-	const scale = Math.min(1, width / 320, height / 340);
+	const scale = Math.min(1, pixelsX / 320, pixelsY / 340);
 	c.setTransform(scale, 0, 0, scale, 0, 0);
-	w = width / scale;
-	h = height / scale;
+	w = pixelsX / scale;
+	h = pixelsY / scale;
 	w2 = w >> 1;
 	h2 = h >> 1;
 	if (animation instanceof Animation01) animation.sliceWidth = w / radio.bufferLength;
@@ -163,9 +169,9 @@ function resizeVisual(stage) {
 
 	if (!gl) return;
 	// Limit the pixel cost of the rain shader, retaining the stage aspect.
-	const ratio = Math.min(1, 1280 / width, 720 / height);
-	canvasgl.width = Math.max(1, Math.round(width * ratio));
-	canvasgl.height = Math.max(1, Math.round(height * ratio));
+	const ratio = Math.min(1, 1280 / pixelsX, 720 / pixelsY);
+	canvasgl.width = Math.max(1, Math.round(pixelsX * ratio));
+	canvasgl.height = Math.max(1, Math.round(pixelsY * ratio));
 	if (animation?.context === 'webgl') {
 		const {program, uniformLocations} = animation.programInfo;
 		gl.useProgram(program);

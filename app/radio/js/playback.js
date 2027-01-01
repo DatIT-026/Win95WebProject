@@ -22,7 +22,6 @@ window.addEventListener('load', () => {
   let pending;
   let direct;
 
-  document.body.append(document.getElementById('controls').content.cloneNode(true));
   const get = id => document.getElementById(id);
   const queue = get('queue');
   const toggle = get('toggle');
@@ -39,11 +38,15 @@ window.addEventListener('load', () => {
   }
 
   function expand(open) {
+    const changed = queue.hidden === open;
     queue.hidden = !open;
     document.body.classList.toggle('expanded', open);
     get('showQueue').setAttribute('aria-expanded', String(open));
     panel.inert = open && narrow.matches;
-    if (open) current.scrollIntoView({block: 'nearest'});
+    if (open) {
+      current.scrollIntoView({block: 'nearest'});
+      if (changed) current.focus({preventScroll: true});
+    }
   }
   get('showQueue').onclick = () => expand(queue.hidden);
   get('hideQueue').onclick = () => {
@@ -57,11 +60,15 @@ window.addEventListener('load', () => {
     const media = active();
     const duration = Number.isFinite(media.duration) ? media.duration : 0;
     seek.disabled = !duration || !media.seekable.length || media.seekable.end(media.seekable.length - 1) <= 0;
-    seek.max = duration;
+    if (seek.max !== String(duration)) seek.max = duration;
     if (!scrubbing) seek.value = media.currentTime;
     const elapsed = stamp(scrubbing ? seek.valueAsNumber : media.currentTime);
-    seek.setAttribute('aria-valuetext', elapsed);
-    get('clock').textContent = elapsed + ' / ' + stamp(duration || radio.playlist[playlist.selectedIndex].seconds);
+    const clock = get('clock');
+    const display = elapsed + ' / ' + stamp(duration || radio.playlist[playlist.selectedIndex].seconds);
+    if (clock.textContent !== display) {
+      clock.textContent = display;
+      seek.setAttribute('aria-valuetext', elapsed);
+    }
   }
 
   function refresh() {
@@ -100,19 +107,35 @@ window.addEventListener('load', () => {
     refresh();
   }
 
-  get('count').textContent = '(' + radio.playlist.length + ')';
+  const size = radio.playlist.length;
+  get('count').textContent = size + (size === 1 ? ' track' : ' tracks');
+  get('total').textContent = 'Total ' + stamp(radio.playlist.reduce((sum, t) => sum + t.seconds, 0));
   radio.playlist.forEach((track, index) => {
     const item = document.createElement('button');
     const name = document.createElement('span');
     const length = document.createElement('small');
-    name.textContent = track.name;
+    const number = document.createElement('span');
+    number.textContent = index + 1;
+    item.title = name.textContent = track.name;
     length.textContent = stamp(track.seconds);
-    item.append(String(index + 1) + '.', name, length);
+    item.append(number, name, length);
     item.onclick = () => {
-      if (narrow.matches) expand(false);
+      if (narrow.matches) get('hideQueue').click();
       choose(index);
     };
     songs.append(item);
+  });
+  songs.addEventListener('keydown', event => {
+    const row = event.target;
+    const next = {
+      ArrowDown: row.nextElementSibling || songs.firstElementChild,
+      ArrowUp: row.previousElementSibling || songs.lastElementChild,
+      Home: songs.firstElementChild,
+      End: songs.lastElementChild,
+    }[event.key];
+    if (!(next instanceof HTMLButtonElement) || event.altKey || event.metaKey || event.ctrlKey) return;
+    event.preventDefault();
+    next.focus();
   });
   get('prev').onclick = () => choose(playlist.selectedIndex - 1);
   get('forward').onclick = () => choose(playlist.selectedIndex + 1);
