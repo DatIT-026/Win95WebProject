@@ -67,7 +67,7 @@ Maximizing changes size independently of focus. Minimized windows remain reachab
 ## Release criteria
 
 - **PERF-01** · The untouched reference desktop requests fewer than 100,000 unique local file bytes, with no application frame, remote request, photo or audio track loaded at startup.
-- **PERF-02** · Target under 500 ms for first usable local content. Flag any result above 1,000 ms on the [reference profile](performance.md). External site navigation and game downloads are measured separately.
+- **PERF-02** · Target a mean of at most 300 ms and a maximum of 500 ms for first usable local content on the [reference profile](performance.md). External site navigation and game downloads are measured separately.
 - **PKG-01** · An extracted release opens from disk with the network disabled. Include all local application assets, the original playlist and generated playback copies. Exclude Git metadata, documentation, development tools and test output.
 
 See [verification](verification.md) for test coverage and remaining limits.

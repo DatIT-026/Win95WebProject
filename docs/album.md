@@ -27,6 +27,8 @@ The first sync migrates older previews to content-based filenames and reports th
 
 For large JPEGs and still PNGs, the same **Sync Photos** click also creates a smaller `view-*.webp` in `3d/thumbs/` when it saves at least 15% of the original bytes. The tool tries a maximum long edge of 1,600 pixels, stepping down to 1,280, 1,024 and 840 if the encoded copy exceeds 245,000 bytes. Small files and animated formats can use the original directly. The size target is a guideline for encoding.
 
+For smaller screens, Sync Photos also writes a `compact-*.webp` for eligible JPEG and still PNG files of at least 40,000 bytes. The mobile copy targets 12,500 bytes with a long edge between 352 and 640 pixels, without upscaling. Detailed scenes can exceed that target. The current ten mobile copies total 132,164 bytes. The viewer uses them for widths up to 520 CSS pixels and for reported slow connections or Data Saver. A decoded tile can appear first during rapid navigation. The viewer retries the larger display copy if the mobile copy fails.
+
 The viewer and wallpaper can use a display copy. **Properties** reads original dimensions from the catalog when available. **Save original as…** always opens the original. A missing display copy falls back to the original. Running sync repairs the missing copy.
 
 Keep private originals, draft photos and backups outside the checkout. Only put files intended for public download in `3d/`. The local sync tool preserves the original bytes, including any embedded location or camera metadata.

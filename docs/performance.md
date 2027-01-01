@@ -1,4 +1,48 @@
-# Window and photo performance
+# Window, photo and audio performance
+
+## Mobile fixes following 939a304
+
+The target is a mean of 300 ms or less with no sample above 500 ms. The target is **not met across all conditions**. These are local Chromium measurements at 393 × 852 with network emulation. They do not predict every phone or GitHub Pages response.
+
+| Observation in milliseconds | 10 Mbps, 80 ms | 1 Mbps, 150 ms |
+| --- | ---: | ---: |
+| Browser opened first, cold | 261 | 642 |
+| Browser opened after the other local apps | 212 | 100 |
+| Radio controls, opening sequence | 389 | 929 |
+| Album grid, opening sequence | 388 | 1,074 |
+| Ten mobile photos, sequential mean | 155.3 | 276.3 |
+| Slowest sequential photo | 215 | 331 |
+| Longest thumbnail feedback during a burst | 18 | 55 |
+| Final display copy after the last press | 210 | 510 |
+
+One pass per profile and scenario. The opening sequence uses the order in the historical table below. Background caching can benefit later launches. A burst waits 65 ms after each displayed frame before selecting the next photo. The final measurement includes the 90 ms delay that prevents loading every skipped image. A ready thumbnail is not a full display copy.
+
+### Radio diagnosis
+
+The first two columns after the title measure different things. The file column uses the first 10 ms mono PCM block above −45 dBFS RMS at 16 kHz. The playback column starts at Play and ends at the browser's playing event. The last two columns use the first Web Audio sample peak above 0.005, polled every 8 ms. All times are milliseconds. No device speaker latency is measured.
+
+| Track | File onset | Playing immediately, 1 Mbps | Signal immediately, 1 Mbps | Signal after 600 ms preparation, 1 Mbps |
+| --- | ---: | ---: | ---: | ---: |
+| Lemon Tree | 30 | 425 | 464 | 85 |
+| Never Gonna Give You Up | 370 | 385 | 752 | 416 |
+| Fade | 170 | 367 | 545 | 184 |
+| Spectre | 170 | 345 | 560 | 200 |
+| All Falls Down | 310 | 364 | 712 | 328 |
+
+The preparation interval is excluded from the last column. Each row uses a fresh context. Immediate playback also had an outlier of 1,315 ms for All Falls Down at 10 Mbps. Media buffering and scheduling can dominate the file introduction. None of the tracks were trimmed. The browser can ignore metadata hints or fetch more than the header. The adapter skips the hint for file URLs, hidden documents and reported Data Saver.
+
+Run the following from the source folder with Chromium installed. The strict flag checks each operation separately and can exit with a failure on a slow run.
+
+```sh
+python tests/measure_windows.py --weak --photos --strict
+python tests/measure_burst.py
+python tests/measure_radio.py --delay 0
+python tests/measure_radio.py --delay 600
+```
+
+## Historical results at 939a304
+
+The remaining results, byte counts and thresholds describe the preceding build. The current strict check flags a mean above 300 ms or any observation above 500 ms.
 
 **1.8.1.0 · 1 January 2027** · Compared with [1.8 at 5b97ee8](https://github.com/DatIT-026/Win95WebProject/commit/5b97ee812d78cf02e3641027c64abd118096f12e)
 

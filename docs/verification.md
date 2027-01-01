@@ -1,5 +1,11 @@
 # Verification report
 
+## Mobile fixes following 939a304
+
+The input regression exercises profile text at eight widths and opens File, Edit, View and Help with both mouse and touch. It checks Properties, Find, List, Thumbnails and Help on Chromium, WebKit and Firefox. Physical iPhone validation remains outstanding. The album sync test checks that compact copies are tracked, repaired and cleaned up with their sources.
+
+The new timing limits are goals. See [the current measurements](performance.md) for the conditions where these limits were missed.
+
 ## Version 1.8.1.0
 
 The release candidate was tested against the public 1.8 source at `5b97ee8`. See [performance measurements](performance.md) for timings, environmental limits and reproduction steps.
