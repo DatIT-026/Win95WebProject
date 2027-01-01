@@ -1,5 +1,78 @@
 # Window, photo and audio performance
 
+## Version 1.8.2.5
+
+The target is a mean of at most 300 ms for each action and every sample below 500 ms. The controls met both targets. The first visit and some uncached actions still exceeded the budget. These are local Chromium 159 measurements, with no production CDN or physical handset involved.
+
+### Window readiness
+
+Each run started a fresh browser context, opened the six apps in the order below and closed each before opening the next. The timer stopped at usable local content. External websites and game downloads were excluded. The phone ran at 393 × 852, the tablet at 768 × 1024 and the desktop at 1366 × 768. The normal profile used 10 Mbps and 80 ms latency. The weak profile used 1 Mbps, 150 ms latency and a 4× CPU slowdown.
+
+| Action | Samples | Mean (ms) | Max (ms) | ≥ 500 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Desktop startup, normal, desktop | 2 | 407.0 | 408 | 0 |
+| Open a window, normal, desktop | 12 | 99.0 | 168 | 0 |
+| Desktop startup, normal, phone | 2 | 414.0 | 419 | 0 |
+| Open a window, normal, phone | 12 | 101.3 | 171 | 0 |
+| Photo display copy, normal, phone | 10 | 143.2 | 180 | 0 |
+| Desktop startup, weak, desktop | 2 | 1287.0 | 1307 | 2 |
+| Open a window, weak, desktop | 12 | 292.2 | 444 | 0 |
+| Desktop startup, weak, phone | 2 | 1272.5 | 1291 | 2 |
+| Open a window, weak, phone | 12 | 287.4 | 435 | 0 |
+| Photo display copy, weak, phone | 10 | 297.6 | 344 | 0 |
+| Desktop startup, weak, tablet | 1 | 1336.0 | 1336 | 1 |
+| Open a window, weak, tablet | 6 | 275.8 | 413 | 0 |
+| Desktop startup, weak after 4 s idle, desktop | 1 | 1282.0 | 1282 | 1 |
+| Open a window, weak after 4 s idle, desktop | 6 | 169.0 | 288 | 0 |
+| Desktop startup, weak after 4 s idle, phone | 1 | 1264.0 | 1264 | 1 |
+| Open a window, weak after 4 s idle, phone | 6 | 206.8 | 398 | 0 |
+
+The window averages combine different applications. Here are the individual means in milliseconds. Idle time starts after desktop startup and only applies to the window measurements.
+
+| Profile | PC Care | About | Games | Radio | Browser | Album |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Normal, desktop | 138.5 | 96.0 | 65.0 | 140.5 | 77.5 | 76.5 |
+| Normal, phone | 118.5 | 98.0 | 86.5 | 163.5 | 75.5 | 66.0 |
+| Weak, desktop | 390.5 | 180.0 | 123.0 | 420.5 | 314.0 | 325.5 |
+| Weak, phone | 267.0 | 242.0 | 149.0 | 425.0 | 228.5 | 413.0 |
+| Weak, tablet | 350.0 | 246.0 | 81.0 | 413.0 | 326.0 | 239.0 |
+| Weak after 4 s, desktop | 288.0 | 137.0 | 50.0 | 240.0 | 177.0 | 122.0 |
+| Weak after 4 s, phone | 232.0 | 90.0 | 61.0 | 305.0 | 398.0 | 155.0 |
+
+Order matters. When Radio opened first in a separate weak phone run, it took 757 ms. The desktop can prepare some local resources while another app is in use. Loading the playlist does not download all the songs.
+
+### Controls, photos and sound
+
+The control timer starts on pointer release and checks the next painted state across 393, 640 and 768 px windows with the weak profile. Audio tests use the original MP3s, a fresh browser context per song and standard CPU speed. Signal timing stops at the first Web Audio sample above 0.005 in absolute amplitude. This excludes speaker and Bluetooth latency.
+
+| Action | Samples | Mean (ms) | Max (ms) | ≥ 500 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Radio control feedback, weak profile | 36 | 60.1 | 135 | 0 |
+| Rapid photo preview, 1 Mbps | 10 | 17.0 | 24 | 0 |
+| Audio signal, 10 Mbps, immediate Play | 5 | 300.4 | 480 | 0 |
+| Audio signal, 1 Mbps, immediate Play | 5 | 586.6 | 736 | 4 |
+| Audio signal, 10 Mbps, 600 ms before Play | 5 | 224.4 | 376 | 0 |
+| Audio signal, 1 Mbps, 600 ms before Play | 5 | 229.0 | 384 | 0 |
+
+In a separate 1 Mbps run at normal CPU speed, opening Browser first took 465 ms. Opening My Album immediately afterwards took 874 ms. Once the tiles were available, the ten rapid previews took at most 24 ms each. The last photo display copy arrived in 341 ms. The 600 ms audio run measures from the tap after an existing selection has had time to buffer. The player never adds a mandatory 600 ms wait.
+
+### Extracted release
+
+A separate offline Chromium check used the ZIP on disk at three viewport sizes (1917 × 913, 393 × 852 and 768 × 1024). Across 18 window opens the mean was 124.9 ms and the maximum was 298 ms. The timing includes automation overhead for cross-origin file frames. With several browser suites active on the same machine, one PC Care launch reached 525 ms and one Radio launch reached 506 ms.
+
+### Reproduce the web profiles
+
+```sh
+python tests/measure_windows.py --runs 2 --photos
+python tests/measure_windows.py --runs 2 --photos --weak --cpu 4
+python tests/measure_windows.py --runs 1 --weak --cpu 4 --idle 4000
+python tests/measure_windows.py --runs 1 --weak --cpu 4 --tablet
+python tests/measure_controls.py
+python tests/measure_burst.py
+python tests/measure_radio.py --delay 0
+python tests/measure_radio.py --delay 600
+```
+
 ## Version 1.8.2.0
 
 The target is a mean of 300 ms or less for each action and every sample below 500 ms. **Cold starts and audio onset still miss this target.** The following measurements use Chromium 159 on a local HTTP/1.1 server. A cold run uses a new browser context. All profiles retain the same desktop and media files.

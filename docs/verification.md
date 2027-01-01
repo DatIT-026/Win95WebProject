@@ -1,5 +1,21 @@
 # Verification report
 
+## Version 1.8.2.5
+
+The desktop regression suite ran with the local site, its disk equivalent and controlled responses for external embeds. Timing results and missed targets are reported separately in [performance](performance.md).
+
+| Area | Result |
+| --- | --- |
+| Logic | All 44 Node checks passed for the album and browser navigation. |
+| Desktop | 87 Chromium tests passed. Two groups of 43 covered the existing desktop and new Radio regressions. A separate case used a 120-entry test list. |
+| Screen sizes | Chromium 159, Firefox 153 and WebKit 26.5 each passed the 60-viewport layout sweep with 11 windows open. Each also passed playlist placement, keyboard focus, Browser touch controls and About Me with the album menus. |
+| Radio drawing | Checked waveform sample spacing while maximizing, restoring and toggling the list during playback. Checked the actual WebGL viewport and resolution uniform from 393 × 710 up to 3840 × 2160. A separate 1280 × 470 shader draw returned no WebGL error. |
+| Playlist | Checked a long list at 320 × 480 with 120 test entries pointing to one local song. The last entry could be selected by touch and remained visible after reopening the list. |
+| Profile | Verified the education dates, the YouTube destination and alignment at eight widths from 280 to 1366 CSS pixels. |
+| Offline archive | Verified all 109 runtime files, including the five local audio copies. Opened the six applications and played all five tracks with Chromium offline. The set of file paths matches the 1.8.2.0 archive. |
+
+The six drawing files, music catalog, recordings and album assets match commit `e8ded9b`. Browser emulation does not validate a physical iPhone, the production CDN or the availability of external websites and games.
+
 ## Version 1.8.2.0
 
 | Area | Check |
