@@ -251,11 +251,13 @@ const DesktopApps = (() => {
     const allowed = () => !document.hidden && navigator.onLine && !navigator.connection?.saveData &&
       !['slow-2g', '2g', '3g'].includes(navigator.connection?.effectiveType);
 
-    function prepare(name) {
+    function prepare(name, openingFrame = false) {
       if (!allowed() || !files.has(name)) return;
       const paths = files.get(name);
       files.delete(name);
-      for (const path of new Set(paths)) {
+      // An opening iframe already requested its HTML. Let the browser
+      // discover the small CSS and scripts during that first round trip.
+      for (const path of new Set(openingFrame ? paths.slice(1) : paths)) {
         const link = document.createElement('link');
         link.rel = 'prefetch';
         link.href = path;
@@ -269,7 +271,30 @@ const DesktopApps = (() => {
         document.head.append(link);
       }
     }
-    desktop.addEventListener('fos-open', event => files.delete(event.target.name));
+    // A visitor can start exploring before the idle timer fires. Warm the
+    // small icon sets first, then the larger application scripts. The active
+    // window owns its requests and never waits on this speculative work.
+    let scheduled = false;
+    function scheduleWarmup() {
+      if (scheduled || !allowed()) return;
+      scheduled = true;
+      const warm = () => {
+        prepare('thispc');
+        prepare('aboutme');
+        prepare('games');
+        prepare('radio');
+        prepare('browser');
+        prepare('art3d');
+      };
+      if (window.requestIdleCallback) requestIdleCallback(warm);
+      else setTimeout(warm, 0);
+    }
+    desktop.addEventListener('fos-open', event => {
+      const win = event.target;
+      if (win.dataset.src) prepare(win.name, true);
+      files.delete(win.name);
+      scheduleWarmup();
+    });
     let timer, hover;
     function anticipate(event) {
       if (event.pointerType !== 'mouse' || event.buttons || !files.size) return;
@@ -287,19 +312,7 @@ const DesktopApps = (() => {
     }, { passive: true });
     // A stationary cursor over the first icon can fire pointerover during navigation.
     desktop.addEventListener('pointermove', anticipate, { passive: true });
-    // Let startup settle before using idle time. Opened apps already own their requests.
-    window.addEventListener('load', () => {
-      setTimeout(() => {
-        const warm = () => {
-          // Give the small frame documents priority over larger app assets.
-          prepare('browser');
-          prepare('thispc');
-          files.forEach((_, name) => prepare(name));
-        };
-        if (window.requestIdleCallback) requestIdleCallback(warm);
-        else warm();
-      }, 900);
-    }, { once: true });
+    window.addEventListener('load', () => setTimeout(scheduleWarmup, 900), { once: true });
   }
 
   return { setupGames, setupFrame, loadAlbum, prepareWindows };
