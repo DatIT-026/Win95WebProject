@@ -563,18 +563,25 @@ iframe {
 .identity ul {
   list-style: none;
   padding: 0;
-  margin: 5px -3px 5px -16px;
+  margin: 5px 0;
 }
 .identity li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
   margin-bottom: 4px;
 }
+.username h3, .w95-button { overflow-wrap: anywhere; }
+.identity li span span { display: inline-block; max-width: 100%; }
 .check {
-  width: 32px;
-  height: 32px;
+  width: 20px;
+  height: 20px;
   margin-right: 4px;
   vertical-align: baseline;
 }
-@container (max-width:359px) {
+@container (max-width:420px) {
   .profile {
     padding: 7px;
   }
@@ -1107,10 +1114,14 @@ fos-window::part(top) {
   button, summary, fos-menu, fos-menu-item, .w95-button, .dropdown a {
     touch-action: manipulation;
   }
-  .folder-menubar summary::before {
-    content: '';
-    position: absolute;
-    inset: -3px -5px;
+  .folder-menubar summary {
+    padding-block: 7px;
+  }
+  .dropdown {
+    max-height: calc(100cqh - 40px);
+  }
+  .dropdown button, .dropdown a {
+    padding-block: 10px;
   }
   .viewer-toolbar button {
     position: relative;

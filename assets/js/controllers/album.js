@@ -261,6 +261,27 @@ function setupAlbum(desktop) {
     } else return;
     event.preventDefault();
   });
+  // Resolve a stationary tap before Safari synthesizes hover or moves focus.
+  // Let links, keyboard activation and vertical scrolling stay native.
+  let tap;
+  bar.addEventListener('touchstart', event => {
+    const control = event.target.closest('summary, button:enabled');
+    const point = event.touches[0];
+    tap = control && event.touches.length === 1
+      ? { control, x: point.clientX, y: point.clientY } : null;
+  }, { passive: true });
+  bar.addEventListener('touchcancel', () => { tap = null; });
+  bar.addEventListener('touchend', event => {
+    const start = tap;
+    tap = null;
+    if (!start || !event.cancelable || event.touches.length) return;
+    const { clientX, clientY } = event.changedTouches[0];
+    if (Math.hypot(clientX - start.x, clientY - start.y) > 10 ||
+        !start.control.contains(document.elementFromPoint(clientX, clientY))) return;
+    event.preventDefault();
+    start.control.click();
+  }, { passive: false });
+
   bar.addEventListener('click', (event) => {
     if (event.target.closest('button, a')) dismissMenus();
     else if (event.target.closest('summary')) {

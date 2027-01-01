@@ -64,7 +64,29 @@ window.addEventListener('load', () => {
     document.head.append(script);
   }
 
-  playlist.addEventListener('change', prepare);
+  // Keep the controls visible until the media clock actually starts.
+  const panel = document.getElementById('pause');
+  function buffering() {
+    if (audio.paused || audio.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) return;
+    panel.style.display = 'flex';
+    button.textContent = 'Cancel';
+    button.setAttribute('aria-busy', 'true');
+  }
+  function clearBusy() {
+    button.removeAttribute('aria-busy');
+    button.textContent = 'Play';
+    if (!audio.paused && !direct) panel.style.display = 'none';
+  }
+  audio.addEventListener('play', buffering);
+  audio.addEventListener('waiting', buffering);
+  audio.addEventListener('playing', clearBusy);
+  audio.addEventListener('pause', clearBusy);
+  playlist.addEventListener('change', () => {
+    // Start fetching only after a deliberate selection on a network connection.
+    if (location.protocol !== 'file:' && !navigator.connection?.saveData) audio.preload = 'metadata';
+    clearBusy();
+    prepare();
+  });
   prepare();
   audio.addEventListener('error', playbackError);
 
@@ -81,6 +103,12 @@ window.addEventListener('load', () => {
           radio.audioContext?.close();
           useDirectPlayback();
         }
+      }
+      if (!direct && button.hasAttribute('aria-busy')) {
+        event.stopImmediatePropagation();
+        audio.pause();
+        clearBusy();
+        return;
       }
       if (!direct) return; // Continue into the original Play handler.
       event.stopImmediatePropagation();
