@@ -67,3 +67,16 @@ test('compact photo paths are constrained and fall back to the normal viewer', (
     assert.equal(model.original(0), '3d/a.jpg');
   }
 });
+
+test('clip items use the same ordering, search, favorites and encoded originals', () => {
+  const model = new AlbumModel();
+  const files = ['a.jpeg', 'Đà Lạt #1.MP4', 'test.WebM', 'a.mp4.png', 'a.webp'];
+  model.load(files.map((file, i) => ({file, thumb: i + '.webp'})));
+  assert.deepEqual(files.map((_, i) => model.isClip(i)), [false, true, true, false, false]);
+  model.filter('da lat', false);
+  assert.equal(model.selected, 1);
+  model.toggleFavorite();
+  model.filter('', true);
+  assert.deepEqual(model.visible, [1]);
+  assert.equal(model.original(1), '3d/' + encodeURIComponent(files[1]));
+});

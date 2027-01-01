@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src blob: data:">
-  <title>My Album · Sync Photos</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src blob: data:; media-src blob:">
+  <title>My Album · Sync Album</title>
   <style>
     * { box-sizing: border-box }
     body { margin: 0; padding: 8vh 12px; background: teal; font: 14px/1.48 Arial, sans-serif; color: #101010 }
@@ -38,22 +38,22 @@
 </head>
 <body>
   <main>
-    <h1><span class="icon" aria-hidden="true"></span>My Album · Sync Photos</h1>
+    <h1><span class="icon" aria-hidden="true"></span>My Album · Sync Album</h1>
     <section>
       <fieldset>
         <legend>3d folder</legend>
-        <p><b>Add</b> or <b>delete</b> photos directly in <code>3d</code>.</p>
-        <p><b>Replace</b> a photo using the same filename to keep its position.</p>
+        <p><b>Add</b> or <b>delete</b> photos and short clips directly in <code>3d</code>.</p>
+        <p><b>Replace</b> a file using the same filename to keep its position.</p>
         <p>Keep <code>photos.js</code> and the <code>thumbs</code> folder. Sync updates both and leaves your originals untouched.</p>
       </fieldset>
       <div class="row">
-        <button id="update" type="button">Sync Photos</button>
+        <button id="update" type="button">Sync Album</button>
         <span id="location">Choose a folder when prompted.</span>
         <button id="change" type="button" hidden>Change Folder</button>
       </div>
       <progress hidden id="progress" aria-label="Sync progress"></progress>
       <output id="result" role="status" aria-live="polite">Ready. Select the 3d folder that contains photos.js and thumbs.</output>
-      <p class="note">JPG, JPEG, PNG, WebP, GIF, AVIF · All processing stays on this device.</p>
+      <p class="note">JPG, JPEG, PNG, WebP, GIF, AVIF, MP4, WebM · All processing stays on this device.</p>
     </section>
   </main>
   <script>
@@ -65,6 +65,8 @@
     const progress = document.querySelector('#progress');
     const prefix = 'window.albumPhotos = ';
     const imageName = /^[^/\\:\0]+\.(?:jpe?g|png|webp|gif|avif)$/i;
+    const clipName = /^[^/\\:\0]+\.(?:mp4|webm)$/i;
+    const mediaName = name => imageName.test(name) || clipName.test(name);
     const managed = /^album-([a-f0-9]{24})-([a-f0-9]{16})\.webp$/;
     const compactName = /^compact-([a-f0-9]{24})-([a-f0-9]{16})\.webp$/;
     const displayName = /^view-([a-f0-9]{24})-([a-f0-9]{16})\.webp$/;
@@ -90,7 +92,7 @@
       const names = new Set();
       const thumbs = new Set();
       for (const entry of photos) {
-        if (typeof entry?.file !== 'string' || !imageName.test(entry.file) ||
+        if (typeof entry?.file !== 'string' || !mediaName(entry.file) ||
             typeof entry.thumb !== 'string' || !imageName.test(entry.thumb) ||
             (entry.compact != null && (typeof entry.compact !== 'string' || !compactName.test(entry.compact))) ||
             (entry.preview !== undefined && (typeof entry.preview !== 'string' || !displayName.test(entry.preview)))) throw invalid;
@@ -148,7 +150,39 @@
       return blob;
     }
 
+    // Extract a single poster locally. Never put a video URL in an album tile.
+    async function renderClip(file) {
+      const video = document.createElement('video');
+      const url = URL.createObjectURL(file);
+      let timer;
+      try {
+        const ready = await new Promise(resolve => {
+          timer = setTimeout(() => resolve(false), 15000);
+          video.muted = video.playsInline = true;
+          video.preload = 'auto';
+          video.onerror = () => resolve(false);
+          video.onloadedmetadata = () => {
+            if (!video.videoWidth || !video.videoHeight || !Number.isFinite(video.duration)) return resolve(false);
+            video.currentTime = Math.min(0.5, video.duration / 4);
+          };
+          video.onseeked = () => resolve(true);
+          video.src = url;
+        });
+        if (!ready) return null;
+        video.width = video.videoWidth;
+        video.height = video.videoHeight;
+        return {thumb: await resized(video, 200, 0.82), width: video.width, height: video.height};
+      } finally {
+        clearTimeout(timer);
+        video.onloadedmetadata = video.onseeked = video.onerror = null;
+        video.removeAttribute('src');
+        video.load();
+        URL.revokeObjectURL(url);
+      }
+    }
+
     async function render(file, needsThumb) {
+      if (clipName.test(file.name)) return renderClip(file);
       let bitmap;
       try { bitmap = await createImageBitmap(file); }
       catch (error) {
@@ -183,7 +217,7 @@
       const files = new Map();
       const folded = new Set();
       for await (const [name, entry] of folder.entries()) {
-        if (entry.kind !== 'file' || !imageName.test(name) || name.startsWith('._')) continue;
+        if (entry.kind !== 'file' || !mediaName(name) || name.startsWith('._')) continue;
         const key = name.normalize('NFC').toLowerCase();
         if (folded.has(key)) throw new Error('Two filenames would conflict on Windows. Rename this file and try again — ' + name);
         folded.add(key);
@@ -229,7 +263,7 @@
       let repaired = 0;
       let migrated = 0;
       if (!ordered.length && photos.length &&
-          !confirm('This folder contains no photos. Clear the album list and remove its thumbnails?')) {
+          !confirm('This folder contains no photos or clips. Clear the album list and remove its thumbnails?')) {
         report('Cancelled. The album list and thumbnails are unchanged.');
         return;
       }
@@ -241,7 +275,7 @@
       progress.max = Math.max(ordered.length, 1);
       progress.value = 0;
       progress.hidden = false;
-      report('Checking photos (' + ordered.length + ')…');
+      report('Checking files (' + ordered.length + ')…');
 
       // Decode only new or changed pictures and previews that need repair.
       for (const name of ordered) {
@@ -299,7 +333,7 @@
         changed.length && 'Replaced · ' + changed.join(', '), removed.length && 'Removed · ' + removed.join(', '),
         migrated && 'Refreshed older previews, including same-name replacements (' + migrated + ').',
         repaired && 'Repaired ' + repaired + ' missing or damaged thumbnail(s).',
-        skipped.length && 'Skipped unreadable photos · ' + skipped.join(', ')].filter(Boolean);
+        skipped.length && 'Skipped unreadable files · ' + skipped.join(', ')].filter(Boolean);
       await verifySources(folder, files, manifest, before);
       report('Saving thumbnails…');
       for (const [name, data] of staged) {
@@ -318,7 +352,7 @@
           link.download = 'photos.js';
           link.textContent = 'Download photos.js';
           report('The browser could not save photos.js. Old thumbnails are still in place.\n', 'error');
-          result.append(link, ', replace 3d/photos.js, then click Sync Photos again in this tab.');
+          result.append(link, ', replace 3d/photos.js, then click Sync Album again in this tab.');
           return;
         }
       }
@@ -333,8 +367,8 @@
       pendingCleanup = failed;
       if (failed.length) notes.push('Could not remove ' + failed.join(', ') + '. Sync again.');
       const title = updated || staged.size || stale.length
-        ? 'Sync complete. Photos in album · ' + next.length + '.'
-        : 'No changes. Photos in album · ' + next.length + '.';
+        ? 'Sync complete. Items in album · ' + next.length + '.'
+        : 'No changes. Items in album · ' + next.length + '.';
       const totals = 'Added ' + fresh.length + '   ·   Removed ' + removed.length +
         (migrated ? '   ·   Refreshed ' + (migrated + changed.length) : '   ·   Replaced ' + changed.length);
       report([title, totals, ...notes].join('\n'), skipped.length || failed.length ? 'warning' : 'done');

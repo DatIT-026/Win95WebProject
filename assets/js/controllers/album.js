@@ -114,6 +114,53 @@ function setupAlbum(desktop) {
   quick.hidden = true;
   slideArea.append(quick);
   let lastChange = -Infinity;
+  let clip;
+  function releaseClip() {
+    if (!clip) return;
+    slideArea.querySelector('.play-clip')?.remove();
+    clip.onplay = clip.onplaying = clip.onerror = null;
+    clip.pause();
+    clip.removeAttribute('src');
+    clip.load();
+    clip.remove();
+    clip = null;
+  }
+
+  function showClip(name, thumb) {
+    image.removeAttribute('src');
+    quick.hidden = true;
+    clip = document.createElement('video');
+    const video = clip;
+    video.playsInline = true;
+    video.preload = 'none';
+    video.setAttribute('aria-label', name);
+    video.poster = thumb.dataset.src || thumb.src;
+    const status = viewer.querySelector('#image-status');
+    const play = document.createElement('button');
+    play.className = 'play-clip';
+    play.textContent = '▶ Play clip';
+    const failed = () => {
+      if (clip !== video) return;
+      status.textContent = 'Cannot play this clip. Open the original or try another browser.';
+      play.hidden = false;
+    };
+    video.onerror = failed;
+    video.onplaying = updateHint;
+    // Even a metadata request can pull an entire MP4 on some servers.
+    play.onclick = event => {
+      event.stopPropagation();
+      if (slideShow && !paused) toggleSlides();
+      play.hidden = true;
+      video.controls = true;
+      video.src = model.original(viewing);
+      status.textContent = 'Loading clip…';
+      video.play().catch(failed);
+    };
+    slideArea.append(video, play);
+    viewer.caption = 'Video Viewer - ' + name;
+    updateHint();
+  }
+
   let upgrade;
   function show(index) {
     select(index);
@@ -122,7 +169,12 @@ function setupAlbum(desktop) {
     viewer.querySelector('#image-status').textContent = 'Loading…';
     image.decoding = 'async';
     clearTimeout(upgrade);
+    releaseClip();
     const thumb = tiles[viewing]?.querySelector('img');
+    image.hidden = model.isClip(viewing);
+    updateCounter();
+    scheduleSlide();
+    if (image.hidden) return showClip(name, thumb);
     quick.hidden = !thumb?.naturalWidth;
     if (!quick.hidden) quick.src = thumb.currentSrc || thumb.src;
     image.style.visibility = quick.hidden ? '' : 'hidden';
@@ -139,8 +191,6 @@ function setupAlbum(desktop) {
     } else load();
     lastChange = now;
     image.alt = name;
-    updateCounter();
-    scheduleSlide();
     viewer.caption = 'Image Viewer - ' + name;
   }
 
@@ -161,11 +211,17 @@ function setupAlbum(desktop) {
 
   function toggleSlides() {
     if (!slideShow) return;
+    if (paused) clip?.pause();
     paused = !paused;
     scheduleSlide();
     updateHint();
   }
-  slideArea.onclick = toggleSlides;
+  slideArea.onclick = event => {
+    if (event.target !== clip) toggleSlides();
+  };
+  desktop.addEventListener('fos-focus', () => {
+    if (viewer.hasAttribute('minimized')) clip?.pause();
+  });
   desktop.addEventListener('fos-focus', scheduleSlide);
   document.addEventListener('visibilitychange', scheduleSlide);
 
@@ -355,7 +411,7 @@ function setupAlbum(desktop) {
   let wallpaper;
   function setWallpaper(photo) {
     const index = tiles.indexOf(photo);
-    if (index < 0) return;
+    if (index < 0 || model.isClip(index)) return;
     const source = model.display(index);
     const original = model.original(index);
     const selected = new Image();
@@ -426,6 +482,7 @@ function setupAlbum(desktop) {
   viewer.querySelector('#previous').onclick = () => show(adjacent(viewing, -1));
   viewer.querySelector('#next').onclick = () => show(adjacent(viewing, 1));
   viewer.addEventListener('fos-close', () => {
+    releaseClip();
     slideShow = false;
     clearTimeout(slideTimer);
     clearTimeout(upgrade);
@@ -436,6 +493,7 @@ function setupAlbum(desktop) {
   });
   viewer.addEventListener('keydown', (event) => {
     if (!viewer.hasAttribute('active') || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key !== 'Escape' && (event.target === clip || event.target.matches('.play-clip'))) return;
     if (slideShow && event.key === ' ') {
       event.preventDefault();
       if (!event.repeat) toggleSlides();

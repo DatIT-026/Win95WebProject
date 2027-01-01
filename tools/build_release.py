@@ -46,7 +46,8 @@ def media():
             media_files.append(('preview', '3d/thumbs/'))
         for key, folder in media_files:
             name = entry[key]
-            if not re.fullmatch(r'[^/\\:]+\.(?:jpe?g|gif|png|webp|avif)', name, re.I):
+            extensions = 'jpe?g|gif|png|webp|avif' + ('|mp4|webm' if key == 'file' else '')
+            if not re.fullmatch(r'[^/\\:]+\.(?:' + extensions + ')', name, re.I):
                 raise ValueError(f'Invalid album filename {name!r}')
             yield folder + name
 

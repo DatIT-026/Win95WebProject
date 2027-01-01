@@ -15,7 +15,7 @@ ZIP = ROOT / 'dist/Win95WebProject-1.8.1.0-Offline.zip'
 
 def check_files(folder):
     files = {p.relative_to(folder) for p in folder.rglob('*') if p.is_file()}
-    allowed = {'.js', '.jpg', '.jpeg', '.gif', '.avif', '.png', '.webp', '.css', '.html', '.htm', '.json', '.mp3'}
+    allowed = {'.js', '.jpg', '.jpeg', '.gif', '.avif', '.png', '.webp', '.css', '.html', '.htm', '.json', '.mp3', '.mp4', '.webm'}
     for rel in files:
         assert rel.parts[0] in {'app', '3d', 'assets', 'index.html'}, rel
         assert rel.suffix.lower() in allowed and not any(x.startswith('.') for x in rel.parts), rel
@@ -74,7 +74,10 @@ def check_desktop(folder):
                         entry['file'] for entry in album]
                     page.wait_for_function("document.querySelector('#art3dicons img').naturalWidth > 0")
                     tiles.first.tap()
-                    page.wait_for_function("document.getElementById('main-display-img').naturalWidth > 0")
+                    if Path(album[0]['file']).suffix.lower() in {'.webm', '.mp4'}:
+                        expect(page.locator('.image-area video')).to_be_visible()
+                    else:
+                        page.wait_for_function("document.getElementById('main-display-img').naturalWidth > 0")
                     page.locator('fos-window[name=imgviewer] #close').tap()
                 else:
                     expect(win.locator('#album-status')).to_have_text('No matching photos.')

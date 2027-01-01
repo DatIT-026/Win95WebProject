@@ -68,6 +68,7 @@ function createAlbumView(album, viewer, model) {
   function createTile({ file: name, thumb: preview }, index) {
     const tile = document.createElement('button');
     tile.title = name;
+    if (model.isClip(index)) tile.dataset.clip = 'true';
     tile.classList.toggle('favorite', model.favorites.has(name));
     tile.setAttribute('aria-pressed', 'false');
     tile.setAttribute('aria-label', name);
@@ -78,7 +79,8 @@ function createAlbumView(album, viewer, model) {
     thumb.decoding = 'async';
     thumb.onerror = () => {
       thumb.onerror = null;
-      thumb.src = model.original(index);
+      if (model.isClip(index)) thumb.removeAttribute('src');
+      else thumb.src = model.original(index);
     };
     const path = '3d/thumbs/' + encodeURIComponent(preview);
     if (previews) {
@@ -101,6 +103,10 @@ function createAlbumView(album, viewer, model) {
     const dimensions = model.dimensions(model.selected);
     if (dimensions) {
       size.textContent = dimensions.width + ' × ' + dimensions.height + ' pixels';
+      return;
+    }
+    if (model.isClip(model.selected)) {
+      size.textContent = 'Video clip';
       return;
     }
     size.textContent = 'Reading dimensions…';

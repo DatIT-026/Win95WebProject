@@ -47,6 +47,10 @@ class AlbumModel {
     if (!this.favorites.delete(name)) this.favorites.add(name);
   }
 
+  isClip(index) {
+    return /\.(mp4|webm)$/i.test(this.names[index]);
+  }
+
   dimensions(index) {
     const { width, height } = this.#entries[index];
     if (Number.isSafeInteger(width) && width > 0 && Number.isSafeInteger(height) && height > 0)
