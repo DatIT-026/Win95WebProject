@@ -2,17 +2,16 @@
 
 ## Listening
 
-Select a song and press **Play**, or open **Playlist** and click a title to start it. On a phone the list closes when you choose a song. On a wide screen you can leave it open on the right. The status strip shows the selected track, playback state and elapsed time. The list shows individual durations and the total playing time.
+Select a song and press **Play**, or open **Playlist** and click a title to start it. While the list is open it replaces the drop-down menu and floats over the visualization. On a phone the list closes when you choose a song. On a wide screen you can leave it open on the right. The status strip shows the selected track, playback state and elapsed time. The list shows individual durations and the total playing time.
 
 With the list open, use **↑** or **↓** to move between tracks. **Home** and **End** jump to the first and last tracks. **Enter** plays the focused track. Close the list with **Esc**, **×** or the **Playlist** button.
 
 | Control | Result |
 | --- | --- |
 | Previous and Next | Start the neighboring track. These buttons wrap at the ends of the list. |
-| Play and Pause | Start playback or resume at the current position. Tapping the visualization pauses the music. |
-| Stop | Pause and return to the start of the track. |
+| Play and Pause | Tap the visualization or the toolbar button to pause. The picture freezes. Tap again to resume at the same position. |
 | Restart | Play the current song from the beginning. |
-| Seek | Drag to change the playback position. This requires a seekable source. |
+| Seek | Drag to change the playback position. To return to the song picker without starting playback, pause and drag the slider to the beginning. This requires a seekable source. |
 
 At the end of a song the player continues to the next one. The last track ends the session. Minimizing keeps the music playing. Closing Radio releases the player.
 

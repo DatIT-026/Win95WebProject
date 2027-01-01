@@ -80,6 +80,13 @@ function selectAnimation(){
 }
 
 function changeCanvas(ctx){
+	const stage = canvas.parentElement;
+	if (stage.classList.contains('frozen')) {
+		stage.classList.remove('frozen');
+		// Exclude time spent paused from the effect timer.
+		if (ini && fin) ini += Date.now() - fin;
+		resizeVisual(stage);
+	}
 	switch(ctx){
 		case 'pause' :
 				pause.style.display = 'flex';
@@ -100,14 +107,20 @@ function changeCanvas(ctx){
 	}
 }
 
-function showPaused(){
+function showPicker(){
 	changeCanvas('pause');
 }
 
-function update(t){
+function update(t = performance.now()){
 
 	if( radio.player.paused ){
-		showPaused();
+		// No frame copies or animation loop while paused.
+		if (animation && radio.player.currentTime > 0 && !radio.player.ended &&
+			!radio.player.error && pause.style.display === 'none') {
+			canvas.parentElement.classList.add('frozen');
+		} else {
+			showPicker();
+		}
 		return;
 	}
 		
@@ -134,9 +147,10 @@ function update(t){
 function togglePlay(e){
 	e.preventDefault();
 	radio.togglePlay();
-	if(!animation)
-		selectAnimation();
-	changeCanvas(animation.context);
+	if (!radio.player.paused) {
+		if (!animation) selectAnimation();
+		changeCanvas(animation.context);
+	}
 	cancelAnimationFrame(u);
 	update();
 }
@@ -144,6 +158,9 @@ function togglePlay(e){
 // CSS owns the space left by the controls. Resize the drawing buffers only
 // when that space changes, without restarting playback or its frame loop.
 function resizeVisual(stage) {
+	// A resize clears the backing store. Fit the retained image with CSS
+	// and resize the buffers when playback resumes.
+	if (stage.classList.contains('frozen')) return;
 	const width = stage.clientWidth;
 	const height = stage.clientHeight;
 	if (!width || !height) return;

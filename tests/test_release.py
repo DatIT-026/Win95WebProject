@@ -90,13 +90,17 @@ def check_desktop(folder):
                 if not tracks:
                     expect(player.locator('body')).to_contain_text('No tracks')
                 for i in range(len(tracks)):
-                    player.locator('#playlist').select_option(str(i))
-                    player.locator('#btnPlay').tap()
+                    player.locator('#showQueue').tap()
+                    expect(player.locator('#playlist')).to_be_hidden()
+                    player.locator('#songs button').nth(i).tap()
+                    if player.locator('#queue').is_visible():
+                        player.locator('#hideQueue').tap()
                     frame.wait_for_function("""() => radio.player.currentTime > .1 &&
                         radio.player.currentSrc.startsWith('data:audio/mpeg;base64,') &&
                         radio.analyser instanceof AnalyserNode""")
                     player.locator('canvas:visible').tap()
-                    expect(player.locator('#btnPlay')).to_be_visible()
+                    expect(player.locator('#stage.frozen')).to_be_visible()
+                    expect(player.locator('#toggle')).to_have_attribute('aria-label', 'Play')
             win.locator('#close').tap()
             expect(win).to_be_hidden()
             print(app, 'OK')

@@ -41,12 +41,13 @@ Maximizing changes size independently of focus. Minimized windows remain reachab
 | WEB-02 | Navigate Back, Forward, Reload and Home | Keep up to 100 explicit requests. Branching after Back clears Forward. History traversal never opens a search tab. |
 | WEB-03 | Open the Lucky project on a touch device | A tap reaches the selector and the confirmation button. Focusing a field leaves the outer wrapper in place. |
 | WEB-04 | Click in the Train Ride demo | The exact project path can request pointer lock. Escape releases it. Neighboring sites keep the standard sandbox. |
-| MEDIA-01 | Play any bundled track over HTTP or from the extracted release | Playback advances and the canvas fits without scrollbars. Changing tracks preserves the effect. Clicking the playing canvas pauses it. |
+| MEDIA-01 | Play any bundled track over HTTP or from the extracted release | Playback advances and the canvas fits without scrollbars. Changing tracks preserves the effect. Clicking the canvas pauses playback and freezes the picture. A second click resumes from the saved position. |
 | MEDIA-02 | A track is missing or Web Audio is unavailable | The next available track remains playable. Direct playback may omit the visualizer. |
 | MEDIA-03 | Switch songs and use the toolbar | The selected title, playback state and position follow the active source. Only the last requested song plays after rapid changes. |
 | MEDIA-04 | Sync the MP3 folder | Preserve retained titles and order. Confirm clearing an empty folder. Rebuild local playback copies without changing the source MP3s. |
-| MEDIA-05 | Maximize, restore, rotate or open Playlist during playback | The canvas fits the space above the controls. Circles stay round. Playback continues and the toolbar remains reachable. |
-| MEDIA-06 | Browse the playlist | Each row identifies a track and duration. Arrow keys move focus, Enter selects a track and Escape returns focus to Playlist. A narrow screen closes the list after a selection. |
+| MEDIA-05 | Maximize, restore, rotate or open Playlist during playback | The canvas keeps the full width above the controls. Circles stay round. Playback continues and the toolbar remains reachable. |
+| MEDIA-06 | Browse the playlist | The playlist replaces the track selector. Each row identifies a track and duration. Arrow keys move focus, Enter selects a track and Escape returns focus to Playlist. A narrow screen closes the list after a selection. |
+| MEDIA-07 | Pause and seek to zero or finish the final track | Return to the picker with playback paused at the beginning. |
 | GAME-01 | Select any of the four games | Wait for Load Game before mounting an online frame. Closing the game removes it. |
 | PC-01 | Click Scan Now repeatedly | Only one progress cycle runs. Reopening clears progress and the fixed message. This application reads no device files. |
 | IMG-01 | Open an album tile and navigate | Display the selected photo and its original filename. Keep the original available for saving. Left and Right wrap within the visible order. Escape closes the active viewer. |

@@ -140,12 +140,6 @@ window.addEventListener('load', () => {
   get('prev').onclick = () => choose(playlist.selectedIndex - 1);
   get('forward').onclick = () => choose(playlist.selectedIndex + 1);
   get('restart').onclick = () => choose(playlist.selectedIndex);
-  get('stop').onclick = () => {
-    playWhenReady = false;
-    active().pause();
-    if (!pending) active().currentTime = 0;
-    refresh();
-  };
   toggle.onclick = () => {
     if (pending) playWhenReady = !playWhenReady;
     else button.click();
@@ -159,8 +153,11 @@ window.addEventListener('load', () => {
   };
   seek.onchange = () => {
     scrubbing = false;
-    if (!seek.disabled) active().currentTime = seek.valueAsNumber;
-    progress();
+    if (!seek.disabled) {
+      active().currentTime = seek.valueAsNumber;
+      if (active().paused && seek.valueAsNumber === 0) showPicker();
+    }
+    refresh();
   };
   seek.onpointercancel = seek.onblur = () => {
     scrubbing = false;
@@ -176,7 +173,11 @@ window.addEventListener('load', () => {
       if (media !== active() || !media.ended) return;
       reset();
       if (playlist.selectedIndex + 1 < radio.playlist.length) choose(playlist.selectedIndex + 1);
-      else refresh();
+      else {
+        media.currentTime = 0;
+        showPicker();
+        refresh();
+      }
     };
   }
   observe(audio);
@@ -189,7 +190,7 @@ window.addEventListener('load', () => {
   function playbackError(error) {
     if (error?.name === 'AbortError') return;
     active().pause();
-    showPaused();
+    showPicker();
     clearBusy();
     reset();
     const message = document.createElement('span');
@@ -273,7 +274,7 @@ window.addEventListener('load', () => {
   const warmup = setTimeout(primeTrack, 100);
   playlist.addEventListener('change', () => {
     clearTimeout(warmup);
-    showPaused();
+    showPicker();
     clearBusy();
     prepare();
     trackChanged();
@@ -326,9 +327,10 @@ window.addEventListener('load', () => {
       get('hideQueue').click();
       return;
     }
-    if (event.target.closest('footer, aside, select') || active().paused || ![' ', 'Enter'].includes(event.key)) return;
+    if (event.target.closest('footer, aside, select, button') || ![' ', 'Enter'].includes(event.key)) return;
+    if (active().paused && !get('stage').classList.contains('frozen')) return;
     event.preventDefault();
-    if (!event.repeat) active().pause();
+    if (!event.repeat) toggle.click();
   });
   window.addEventListener('pagehide', (event) => {
     if (event.persisted) return;

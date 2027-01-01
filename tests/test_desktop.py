@@ -456,6 +456,15 @@ class Desktop(unittest.TestCase):
         frame.wait_for_function('t=>radio.player.currentTime > t',arg=first)
         expect(self.page.locator('#tasks button')).to_have_count(3)
 
+    def rewind_paused(self, ui):
+        expect(ui.locator('#stage.frozen canvas:visible')).to_have_count(1)
+        expect(ui.locator('#state')).to_have_text('Paused')
+        expect(ui.locator('#playlist')).to_be_hidden()
+        expect(ui.locator('#toggle')).to_have_attribute('aria-label', 'Play')
+        ui.locator('#seek').press('Home')
+        expect(ui.locator('#state')).to_have_text('Ready')
+        expect(ui.locator('#playlist')).to_be_visible()
+
     def test_radio_original_effects(self):
         win = self.launch('radio')
         ui = win.frame_locator('iframe')
@@ -482,7 +491,7 @@ class Desktop(unittest.TestCase):
             canvas.height === document.querySelector('footer').offsetTop && canvas.height < innerHeight""")
         self.assertEqual(frame.evaluate('animation.constructor.name'),'Animation06')
         ui.locator('canvas:visible').click()
-        expect(ui.locator('#playlist')).to_be_visible()
+        self.rewind_paused(ui)
 
     def test_radio_resize_during_playback(self):
         win = self.launch('radio')
@@ -558,7 +567,7 @@ class Desktop(unittest.TestCase):
                     Math.abs(rect.width - innerWidth) < 1 && Math.abs(rect.bottom - document.querySelector('footer').getBoundingClientRect().top) < 1;
             }""")
             frame.locator('canvas:visible').click()
-            expect(frame.locator('#playlist')).to_be_visible()
+            self.rewind_paused(frame)
 
     def test_classic_home_from_disk(self):
         self.page.goto((self.root / 'index.html').as_uri())
@@ -1066,8 +1075,7 @@ class Desktop(unittest.TestCase):
         win.locator('#max').click()
         self.assertTrue(frame.evaluate("!radio.player.paused"))
         ui.locator('canvas:visible').click()
-        expect(play).to_be_visible()
-        expect(play).to_have_text('Play')
+        self.rewind_paused(ui)
         ui.locator('#playlist').select_option('1')
         play.click()
         expect(play).to_be_hidden()
@@ -1098,6 +1106,7 @@ class Desktop(unittest.TestCase):
             frame.evaluate('window.bars = animation; true')
             for track in ['3', '4']:
                 ui.locator('canvas:visible').click()
+                self.rewind_paused(ui)
                 ui.locator('#playlist').select_option(track)
                 ui.locator('#btnPlay').click()
                 frame.wait_for_function("""radio.player.currentTime > .15 &&
@@ -1337,8 +1346,9 @@ class Desktop(unittest.TestCase):
         frame.evaluate("window.initialPixels = canvas.toDataURL(); true")
         frame.wait_for_function('canvas.toDataURL() !== window.initialPixels', polling=120)
         ui.locator('canvas:visible').click()
-        expect(play).to_be_visible()
-        expect(play).to_have_text('Play')
+        expect(ui.locator('#stage.frozen canvas:visible')).to_have_count(1)
+        expect(ui.locator('#toggle')).to_have_attribute('aria-label', 'Play')
+        expect(play).to_be_hidden()
 
     def test_radio_reduced_motion(self):
         self.page.emulate_media(reduced_motion='reduce')
@@ -1378,6 +1388,7 @@ class Desktop(unittest.TestCase):
         play.click()
         frame.wait_for_function('radio.player.currentTime > .1')
         ui.locator('canvas:visible').click()
+        self.rewind_paused(ui)
         ui.locator('#playlist').select_option('2')
         play.click()
         expect(play).to_have_text('Pause')
@@ -1401,7 +1412,7 @@ class Desktop(unittest.TestCase):
                 radio.analyser instanceof AnalyserNode && radio.data.some(value => value !== 128)""",timeout=7000)
             expect(ui.locator('#pause')).to_be_hidden()
             self.page.keyboard.press('Enter')
-            expect(ui.locator('#pause')).to_be_visible()
+            self.rewind_paused(ui)
 
     def test_radio_pause_and_resume(self):
         win = self.launch('radio')
@@ -1411,14 +1422,29 @@ class Desktop(unittest.TestCase):
         frame.wait_for_function("radio.player.currentTime > .2 && fin > 0")
         expect(ui.locator('#pause')).to_be_hidden()
         self.page.keyboard.press('Space')
-        expect(ui.locator('#pause')).to_be_visible()
+        expect(ui.locator('#stage.frozen')).to_be_visible()
         stopped = frame.evaluate("[radio.player.currentTime, fin]")
+        frame.evaluate("window.frozenImage = canvas.toDataURL(); true")
+        win.locator('#max').click()
         self.page.wait_for_timeout(240)
         self.assertEqual(frame.evaluate("[radio.player.currentTime, fin]"), stopped)
-        ui.locator('#btnPlay').click()
+        self.assertTrue(frame.evaluate("window.frozenImage === canvas.toDataURL()"))
+        ui.locator('canvas:visible').click()
         frame.wait_for_function("t => radio.player.currentTime > t[0] && fin > t[1]", arg=stopped)
         expect(ui.locator('#pause')).to_be_hidden()
         self.assertFalse([url for url in self.requests if '/radio-file/offline/' in url])
+
+    def test_radio_end_of_playlist(self):
+        win = self.launch('radio')
+        frame = win.locator('iframe').element_handle().content_frame()
+        frame.locator('#playlist').select_option('4')
+        frame.locator('#btnPlay').click()
+        frame.wait_for_function('radio.player.currentTime > .1')
+        frame.evaluate('radio.player.currentTime = radio.player.duration - .12')
+        expect(frame.locator('#state')).to_have_text('Ready')
+        expect(frame.locator('#playlist')).to_be_visible()
+        expect(frame.locator('#playlist')).to_have_value('4')
+        self.assertTrue(frame.evaluate('radio.player.paused && radio.player.currentTime === 0'))
 
     def test_browser_classic_links(self):
         archive = 'https://datit-026.github.io/dattos-archive/'
@@ -1450,7 +1476,7 @@ class Desktop(unittest.TestCase):
             radio.locator('iframe').element_handle().content_frame().wait_for_function(
                 "radio.player.currentTime > 0.05", timeout=6000)
             ui.locator('canvas:visible').click()
-            expect(ui.locator('#btnPlay')).to_be_visible()
+            self.rewind_paused(ui)
         self.assertEqual(len(set(url for url in self.requests if urlsplit(url).path.lower().endswith('.mp3'))), 5)
 
     def check_original_tab(self, link, name):
@@ -1828,7 +1854,9 @@ class Desktop(unittest.TestCase):
             frame.wait_for_function("radio.player.currentTime > .1 && playlist.value === '1'")
             frame.evaluate("() => { for (let i=0;i<4;i++) document.getElementById('forward').click(); }")
             frame.wait_for_function("radio.player.currentTime > .1 && playlist.value === '0'")
-            frame.locator('#stop').tap()
+            expect(frame.locator('#stop')).to_have_count(0)
+            frame.locator('#toggle').tap()
+            self.rewind_paused(frame)
             frame.wait_for_function("radio.player.paused && radio.player.currentTime < .1")
             expect(frame.locator('#message')).to_have_count(0)
             win.locator('#close').tap()

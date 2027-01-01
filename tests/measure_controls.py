@@ -45,7 +45,7 @@ def measure(browser, url, width, height):
     for index in range(1, 6):
         tap('#forward', f'playlist.selectedIndex === {index % count}')
     tap('#prev', f'playlist.selectedIndex === {4 % count}')
-    tap('#stop', 'radio.player.paused && radio.player.currentTime < .1')
+    tap('#toggle', 'radio.player.paused')
     print(width, 'ms', times, 'mean', round(mean(times), 1), 'max', max(times), flush=True)
     page.close()
     return mean(times) <= 300 and max(times) < 500

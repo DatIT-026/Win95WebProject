@@ -25,6 +25,8 @@ button:disabled { color: #777; }
 #stage {
   grid-area: 1 / 1; position: relative; overflow: hidden;
 }
+canvas { cursor: pointer; }
+#stage.frozen canvas { object-fit: contain; }
 canvas, #pause { position: absolute; inset: 0; width: 100%; height: 100%; }
 #pause {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -119,13 +121,13 @@ header::before {
   #transport { flex-wrap: wrap; }
   #seek { order: -1; flex: 0 0 100%; height: 30px; margin: 0; }
   #transport #showQueue { margin-left: auto; }
-  #transport button:not(#showQueue) { width: min(var(--button), (100% - 96px) / 5); }
+  #transport button:not(#showQueue) { width: min(var(--button), (100% - 96px) / 4); }
   #screen span { padding-inline: 5px; }
 }
 @media (max-width: 345px) {
   #showQueue svg { display: none; }
   #transport #showQueue { width: 62px; }
-  #transport button:not(#showQueue) { width: min(var(--button), (100% - 74px) / 5); }
+  #transport button:not(#showQueue) { width: min(var(--button), (100% - 74px) / 4); }
   #screen { font-size: 12px; }
   #state { min-width: 0; }
 }
