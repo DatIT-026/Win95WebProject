@@ -64,3 +64,7 @@ desktop.ini
 .idea/
 .vscode/
 *.code-workspace
+
+# Retired personal screenshots and icon alternates
+/docs/assets/win95.png
+/docs/assets/favicon1.png

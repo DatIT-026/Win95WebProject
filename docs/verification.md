@@ -1,5 +1,21 @@
 # Verification report
 
+## Version 1.8.1.0
+
+The release candidate was tested against the public 1.8 source at `5b97ee8`. See [performance measurements](performance.md) for timings, environmental limits and reproduction steps.
+
+| Check | Result |
+| --- | --- |
+| Application logic | 42 Node tests passed for album data and navigation. |
+| Desktop and apps | 78 Chromium tests passed across two groups of 39. External pages in this suite use controlled responses. |
+| Responsive layout | The 60-size sweep with 11 open windows passed on Chromium 159, Firefox 153 and WebKit 26.5. |
+| Browser controls | The search button and both link buttons share the same height, type and border in the touch profiles. The width checks cover 320, 375, 393, 430 and 768 CSS pixels. A tap focuses the input, then a submit opens the expected search URL. |
+| Distribution | The extracted ZIP contains 94 runtime files. All six launchers and five tracks passed the offline checks in Chromium. |
+
+The first Firefox touch run focused the frame instead of the search field. The controller now requests focus only when a click leaves the field unfocused. The targeted test passed on all three engines after that change. WebKit tests use an emulated viewport. Confirm the search form, address field and keyboard on a physical iPhone before publishing.
+
+## Earlier release
+
 **Win95 Web Project 1.8** · 31 December 2026 · Baseline `cc2c86b`
 
 The checks cover the source checkout and the separately extracted offline archive. Automated results apply to the recorded browser builds and fixtures. They cannot establish that every device, remote site or future browser version will behave identically.

@@ -1,10 +1,10 @@
 # Functional specification
 
-**Product** · Win95 Web Project 1.8
+**Product** · Win95 Web Project 1.8.1.0
 
 **Audience** · Visitors, maintainers and reviewers
 
-**Baseline** · Version 1.7.2.0, commit `cc2c86b`
+**Baseline** · Version 1.8, commit `5b97ee8`
 
 ## Goal
 
@@ -45,7 +45,7 @@ Maximizing changes size independently of focus. Minimized windows remain reachab
 | MEDIA-02 | A track is missing or Web Audio is unavailable | The next available track remains playable. Direct playback may omit the visualizer. |
 | GAME-01 | Select any of the four games | Wait for Load Game before mounting an online frame. Closing the game removes it. |
 | PC-01 | Click Scan Now repeatedly | Only one progress cycle runs. Reopening clears progress and the fixed message. This application reads no device files. |
-| IMG-01 | Open an album tile and navigate | Display the correct name and original. Left and Right wrap within the visible order. Escape closes the active viewer. |
+| IMG-01 | Open an album tile and navigate | Display the selected photo and its original filename. Keep the original available for saving. Left and Right wrap within the visible order. Escape closes the active viewer. |
 | IMG-02 | Search and filter favorites | Ignore case and Vietnamese diacritics. Both filters apply together. Empty results disable image commands. Show all clears both filters. |
 | IMG-03 | Use photo commands | Save original as opens a separate tab. Set as wallpaper belongs to the targeted photo menu. File can restore the background. Properties shows the selected file and dimensions. |
 | IMG-04 | Copy, change selection or open Properties | Clipboard fallback selects the correct filename. Late results cannot steal focus. The search field is inactive while Properties is open. |
@@ -67,6 +67,7 @@ Maximizing changes size independently of focus. Minimized windows remain reachab
 ## Release criteria
 
 - **PERF-01** · The untouched reference desktop requests fewer than 100,000 unique local file bytes, with no application frame, remote request, photo or audio track loaded at startup.
+- **PERF-02** · Target under 500 ms for first usable local content. Flag any result above 1,000 ms on the [reference profile](performance.md). External site navigation and game downloads are measured separately.
 - **PKG-01** · An extracted release opens from disk with the network disabled. Include all local application assets, the original playlist and generated playback copies. Exclude Git metadata, documentation, development tools and test output.
 
 See [verification](verification.md) for test coverage and remaining limits.

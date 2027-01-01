@@ -1,15 +1,19 @@
 # Architecture and design decisions
 
-**Scope** · Version 1.8 keeps a static desktop, three standalone applications and remote game frames. The application must run both from a GitHub Pages subdirectory and from an extracted folder.
+**Scope** · Version 1.8.1.0 keeps a static desktop, three standalone applications and remote game frames. The application must run both from a GitHub Pages subdirectory and from an extracted folder.
 
 ## How a window opens
 
 1. The [desktop controller](../assets/js/controllers/desktop.js) builds Start and the shortcuts from the same six entries.
 2. A launcher resolves its window by name. The [FOS components](../assets/js/vendor/fos.js) manage the visible stack, geometry, focus and title controls.
-3. The first open emits `fos-open`. A task button appears. A standalone application receives an iframe. The album loads its event handlers and then its catalog. A game waits for an explicit launch.
+3. The first open emits `fos-open`. A task button appears. A standalone application receives an iframe. The album requests its three scripts and catalog in parallel. The controller validates the list before creating tiles. A game waits for an explicit launch.
 4. A focus change emits `fos-focus`. The taskbar updates its pressed states. Minimizing preserves the application. Closing emits `fos-close` and releases the associated frame or viewer resources.
 
 The visible stack has one active window when nonempty. Closing a background window leaves focus in the current control. That rule matters when filtering the album closes the image viewer while the visitor is still typing.
+
+## Window preparation
+
+The initial page contains the desktop shell. The browser can discover the six shortcut icons during HTML parsing. Static files for unopened apps can enter the HTTP cache after an intentional mouse hover or idle time. A hint never creates an iframe, instantiates Radio, starts a game or fetches album pictures. Each app still has a normal first-open path if the hint is ignored. [Performance measurements](performance.md) cover both paths.
 
 ## Model, view and controller boundaries
 
@@ -43,4 +47,4 @@ The Lucky and Fumo projects have compatibility paths for local previews. On affe
 
 The [playback adapter](../app/radio/js/playback.js) prepares the selected track. On local file origins a generated classic script supplies an audio data URL to Web Audio. If that copy or Web Audio is unavailable, the MP3 can still play through a separate media element without the effect. The normal web path uses the MP3 directly.
 
-The six animation source files and the Radio entry script match the 1.7.2.0 baseline. The CSS fits the canvas into the available area without changing its drawing algorithm. The [release builder](../tools/build_release.py) derives local wrappers from the actual playlist and the album files from [the catalog](../3d/photos.js). Generated files stay out of version control.
+The six animation source files and the Radio entry script match the 1.7.2.0 baseline. The CSS fits the canvas into the available area without changing its drawing algorithm. The [release builder](../tools/build_release.py) derives local wrappers from the actual playlist and the album files from [the catalog](../3d/photos.js). Local audio wrappers stay out of version control. The catalog and both sizes of generated image assets ship with the site.
