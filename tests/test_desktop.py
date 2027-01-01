@@ -22,14 +22,13 @@ PHOTO_COUNT = len(ALBUM)
 
 
 def make_desktop_fixture(target):
-    for name in ('index.html', 'bg.png', 'favicon.png'):
-        shutil.copyfile(ROOT / name, target / name)
-    for name in ('app', 'css', 'js', 'img', 'tools', 'docs'):
+    shutil.copyfile(ROOT / 'index.html', target / 'index.html')
+    for name in ('app', 'assets', 'tools', 'docs'):
         shutil.copytree(ROOT / name, target / name)
     folder = target / '3d'
     (folder / 'thumbs').mkdir(parents=True)
     for photo in ALBUM:
-        shutil.copyfile(ROOT / 'img/young-me.jpg', folder / photo['file'])
+        shutil.copyfile(ROOT / 'assets/img/young-me.jpg', folder / photo['file'])
         shutil.copyfile(ROOT / 'app/browser/img/google-logo.jpg', folder / 'thumbs' / photo['thumb'])
     (folder / 'photos.js').write_text('window.albumPhotos = ' + json.dumps(ALBUM) + ';', encoding='utf-8')
 
@@ -152,7 +151,7 @@ class Desktop(unittest.TestCase):
         self.assertFalse([f for f in files if f.startswith(('3d/', 'app/'))])
         size = sum((self.root / f).stat().st_size for f in files)
         print('Cold start:', len(self.requests), 'requests,', size, 'unique local file bytes', flush=True)
-        self.assertNotIn('js/controllers/album.js', files)
+        self.assertNotIn('assets/js/controllers/album.js', files)
         self.assertLess(size, 100_000)
 
     def test_shortcuts_and_menu(self):
@@ -302,7 +301,7 @@ class Desktop(unittest.TestCase):
             self.assertEqual(self.page.locator('.start-label').bounding_box(),dict(x=10,y=y,width=72,height=32))
             self.assertEqual(self.page.locator('#clock').bounding_box(),dict(x=w-72,y=y,width=62,height=32))
             self.page.locator('fos-menu').tap()
-            expect(self.page.locator('.menu-list strong')).to_have_text('Menu (1.8)')
+            expect(self.page.locator('.menu-list strong')).to_have_text('Menu (1.8.1.0)')
             # Reference 1.7.2.0 at 100%: 162px content, 16px insets, 1px borders.
             box = self.page.locator('.menu-list').bounding_box()
             label = self.page.locator('.menu-list strong').bounding_box()
@@ -339,7 +338,7 @@ class Desktop(unittest.TestCase):
         expect(menu).to_be_hidden()
 
     def test_refresh_repairs_failed_icon(self):
-        icon_url = self.base + 'img/about.png'
+        icon_url = self.base + 'assets/img/about.png'
         self.page.route(icon_url, lambda route: route.abort())
         self.page.reload()
         icon = self.page.locator('#mainDesktop > fos-icon[href=aboutme] img')
@@ -487,6 +486,34 @@ class Desktop(unittest.TestCase):
         expect(ui.locator('#browser-frame')).to_have_count(0)
         self.assertEqual(self.page.url, self.base)
 
+    def test_classic_touch_controls(self):
+        self.page.set_viewport_size({'width': 393, 'height': 852})
+        ui = self.launch('browser').frame_locator('iframe')
+        terms = ui.locator('#terms')
+        expect(terms).to_have_css('border-top-style', 'solid')
+        expect(terms).to_have_css('appearance', 'none')
+        controls = ui.locator('#search button, #start a.classic-btn')
+        expect(controls).to_have_count(3)
+        for width in [320, 375, 393, 430, 768]:
+            with self.subTest(width=width):
+                self.page.set_viewport_size({'width': width, 'height': 852})
+                styles = controls.evaluate_all("""els => els.map(el => {
+                    const s = getComputedStyle(el);
+                    return [s.appearance, s.color, s.backgroundColor, s.borderTopWidth,
+                            s.borderRadius, s.fontSize, s.lineHeight, el.offsetHeight];
+                })""")
+                self.assertEqual(styles[0][0], 'none')
+                self.assertEqual(styles, [styles[0]] * 3)
+                self.assertTrue(ui.locator('main').evaluate('el => el.scrollWidth <= el.clientWidth'))
+        terms.tap()
+        expect(terms).to_be_focused()
+        terms.fill('touch test')
+        with self.context.expect_page() as popup:
+            ui.locator('#search button').tap()
+        popup.value.wait_for_load_state()
+        self.assertEqual(popup.value.url, 'https://www.google.com/search?q=touch+test')
+        popup.value.close()
+
     def test_search(self):
         ui = self.launch('browser').frame_locator('iframe')
         ui.locator('#terms').fill('BA & #1')
@@ -517,14 +544,14 @@ class Desktop(unittest.TestCase):
         expect(album.locator('#art3dicons button:visible')).to_have_count(PHOTO_COUNT)
 
     def test_album_script_retries_once(self):
-        self.page.route('**/js/controllers/album.js', lambda r: r.abort(), times=1)
+        self.page.route('**/assets/js/controllers/album.js', lambda r: r.abort(), times=1)
         album = self.launch('art3d')
         expect(album.locator('#album-status')).to_contain_text('unavailable')
         for _ in range(2):
             album.locator('#close').click()
             self.launch('art3d')
             expect(album.locator('#art3dicons button')).to_have_count(PHOTO_COUNT)
-        scripts = [url for url in self.requests if url.endswith('/js/controllers/album.js')]
+        scripts = [url for url in self.requests if url.endswith('/assets/js/controllers/album.js')]
         self.assertEqual(len(scripts), 1)
 
     def test_album_bad_entry_retries_cleanly(self):
@@ -1114,7 +1141,7 @@ class Desktop(unittest.TestCase):
         self.assertTrue(overlay.evaluate("el => getComputedStyle(el).backgroundImage.includes('bg.png')"))
         self.page.wait_for_function("""async () => {
           const image = new Image();
-          image.src = 'bg.png';
+          image.src = 'assets/img/bg.png';
           await image.decode();
           return image.width === 3 && image.height === 1;
         }""")
@@ -1510,7 +1537,7 @@ class Desktop(unittest.TestCase):
                 return names.sort();
             };
         }""", [b64encode((self.root / name).read_bytes()).decode('ascii')
-               for name in ('img/young-me.jpg', 'app/browser/img/google-logo.jpg')])
+               for name in ('assets/img/young-me.jpg', 'app/browser/img/google-logo.jpg')])
 
     def synchronize(self):
         button = self.page.locator('#update')
@@ -1688,6 +1715,56 @@ class Desktop(unittest.TestCase):
         expect(self.task('browser')).to_have_attribute('aria-pressed', 'true')
         self.assertFalse(other.evaluate("el => el.hasAttribute('active')"))
         expect(self.page.locator('fos-window[active]')).to_have_count(1)
+
+    def test_display_copy_fallback(self):
+        preview = 'view-' + 'a' * 24 + '-' + 'b' * 16 + '.webp'
+        photos = [dict(ALBUM[0], width=4080, height=3060, preview=preview), ALBUM[1]]
+        self.page.route('**/3d/photos.js', lambda r: r.fulfill(
+            content_type='text/javascript', body='window.albumPhotos=' + json.dumps(photos)))
+        self.page.route('**/' + preview, lambda r: r.abort())
+        album = self.launch('art3d')
+        expect(album.locator('#art3dicons button')).to_have_count(2)
+        album.locator('summary').first.click()
+        album.locator('#photo-properties').click()
+        expect(album.locator('#property-size')).to_have_text('4080 × 3060 pixels')
+        self.assertFalse(any(url.endswith('/3d/1.jpg') for url in self.requests))
+        album.locator('#dismiss-help').click()
+        album.locator('#art3dicons button').first.click()
+        expect(self.page.locator('#image-status')).to_contain_text('navigate')
+        expect(self.page.locator('#main-display-img')).to_have_attribute('src', '3d/1.jpg')
+        expect(album.locator('#download-photo')).to_have_attribute('href', '3d/1.jpg')
+
+    def test_sync_display_copy(self):
+        self.album_folder()
+        self.page.evaluate("""async () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = 2048;
+            canvas.height = 1200;
+            const jpeg = await new Promise(ok => canvas.toBlob(ok, 'image/jpeg'));
+            await put(dir, 'big.jpg', new Blob([jpeg, new Uint8Array(360000)]));
+        }""")
+        self.assertIn('Added 1', self.synchronize())
+        row = self.page.evaluate('catalog()')[1]
+        self.assertEqual([row['width'], row['height']], [2048, 1200])
+        self.assertTrue(row['preview'].startswith('view-'))
+        self.assertIn('No changes', self.synchronize())
+        self.page.evaluate('p => thumbs.removeEntry(p)', row['preview'])
+        self.assertIn('Repaired 1', self.synchronize())
+        self.assertIn(row['preview'], self.page.evaluate('thumbNames()'))
+        self.page.evaluate("put(dir, 'big.jpg', small)")
+        self.assertIn('Replaced 1', self.synchronize())
+        self.assertNotIn('preview', self.page.evaluate('catalog()')[1])
+        self.assertNotIn(row['preview'], self.page.evaluate('thumbNames()'))
+
+    def test_desktop_idle_budget(self):
+        self.page.wait_for_timeout(3300)
+        self.assertFalse(self.external)
+        expect(self.page.locator('iframe')).to_have_count(0)
+        paths = {unquote(urlsplit(u).path.removeprefix('/Win95WebProject/')) for u in self.requests}
+        self.assertFalse([f for f in paths if f.endswith('.mp3') or
+                          (f.startswith('3d/') and f != '3d/photos.js')])
+        total = sum((self.root / f).stat().st_size for f in paths if f)
+        self.assertLess(total, 360000)
 
     def test_missing_image_recovers(self):
         self.page.route('**/3d/2.jpg', lambda route: route.abort())
@@ -2153,7 +2230,7 @@ if __name__ == '__main__':
         if len(sys.argv) != 3 or sys.argv[2] not in ('chromium', 'firefox', 'webkit'):
             raise SystemExit('Usage: python tests/test_desktop.py --layout chromium|firefox|webkit')
         Desktop.layout_engine = sys.argv[2]
-        sys.argv[1:] = ['Desktop.test_responsive_windows']
+        sys.argv[1:] = ['Desktop.test_classic_touch_controls', 'Desktop.test_responsive_windows']
     elif sys.argv[1:] == ['--firefox-touch']:
         Desktop.layout_engine = 'firefox'
         sys.argv[1:] = ['Desktop.test_file_touch_language']

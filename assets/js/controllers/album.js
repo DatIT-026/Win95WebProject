@@ -112,7 +112,8 @@ function setupAlbum(desktop) {
     viewing = model.selected;
     const name = model.names[viewing];
     viewer.querySelector('#image-status').textContent = 'Loading…';
-    image.src = model.original(viewing);
+    image.decoding = 'async';
+    image.src = model.display(viewing);
     image.alt = name;
     updateCounter();
     scheduleSlide();
@@ -306,13 +307,24 @@ function setupAlbum(desktop) {
     event.preventDefault();
   });
   album.querySelector('#photo-properties').onclick = properties;
+  let wallpaper;
   function setWallpaper(photo) {
     const index = tiles.indexOf(photo);
     if (index < 0) return;
-    desktop.style.backgroundImage = 'url("' + model.original(index) + '")';
+    const source = model.display(index);
+    const original = model.original(index);
+    const selected = new Image();
+    wallpaper = selected;
+    const apply = path => { desktop.style.backgroundImage = 'url("' + path + '")'; };
+    apply(source);
+    if (source !== original) {
+      selected.onerror = () => { if (wallpaper === selected) apply(original); };
+      selected.src = source;
+    }
     restore.disabled = false;
   }
   restore.onclick = () => {
+    wallpaper = null;
     desktop.style.removeProperty('background-image');
     restore.disabled = true;
   };
@@ -348,6 +360,13 @@ function setupAlbum(desktop) {
 
   image.onload = updateHint;
   image.onerror = () => {
+    const src = image.getAttribute('src');
+    if (!src) return;
+    const original = model.original(viewing);
+    if (src !== original) {
+      image.src = original;
+      return;
+    }
     viewer.querySelector('#image-status').textContent = 'Image unavailable. Try another image.';
   };
   viewer.querySelector('#previous').onclick = () => show(adjacent(viewing, -1));

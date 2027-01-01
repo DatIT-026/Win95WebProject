@@ -1,0 +1,80 @@
+# Window and photo performance
+
+**1.8.1.0 · 1 January 2027** · Compared with [1.8 at 5b97ee8](https://github.com/DatIT-026/Win95WebProject/commit/5b97ee812d78cf02e3641027c64abd118096f12e)
+
+## What the visitor waits for
+
+The target is under **500 ms** for a usable local window. A result above **1,000 ms** fails the strict benchmark. A window with an empty frame does not pass. The test waits for usable controls inside each embedded app, decoded images for About and Games, and decoded visible thumbnails for the album. It then waits for an animation frame. Desktop startup includes the initial document and the six shortcut images.
+
+## First use
+
+These are medians in milliseconds from three fresh Chromium 159.0.8154.112 contexts per viewport. Each run opened the six applications once in the order below, starting immediately after desktop readiness. The last column is the slowest of the nine 1.8.1.0 observations per row.
+
+| Surface | Desktop 1366 × 768 | Phone 393 × 852 | Tablet 768 × 1024 | Maximum |
+| --- | ---: | ---: | ---: | ---: |
+| Desktop startup | 403 | 401 | 403 | 420 |
+| PC Care | 197 | 191 | 209 | 227 |
+| About | 215 | 205 | 202 | 216 |
+| Games launcher | 213 | 215 | 212 | 228 |
+| Radio controls | 311 | 303 | 306 | 365 |
+| Browser home | 228 | 225 | 229 | 296 |
+| My Album | 390 | 374 | 383 | 409 |
+
+The server ran locally over HTTP/1.1 with a 600-second cache lifetime. Chromium emulated 10 Mbps down, 2 Mbps up and 80 ms latency. The phone and tablet profiles enabled touch at device pixel ratios of 3 and 2. There was no CPU throttling. The clock starts immediately before the window manager opens a window. The input gesture itself is outside the measurement.
+
+## How the change affects first opens
+
+The initial desktop now requests 17 files totaling 87,696 uncompressed bytes, down from 19 files and 89,409 bytes in 1.8. Three startup checks found no frames, failed responses or external requests during the first two seconds.
+
+The browser can prepare same-origin interface resources after 100 ms of deliberate mouse hover or 2.5 seconds after page load when idle. In the extra profile below, the benchmark waited 3.7 seconds before opening the first window. That wait is excluded from each activation time. All columns show phone medians in milliseconds.
+
+| Application | 1.8 immediate | 1.8.1.0 immediate | 1.8.1.0 after idle |
+| --- | ---: | ---: | ---: |
+| PC Care | 194 | 191 | 37 |
+| About | 204 | 205 | 39 |
+| Games | 212 | 215 | 44 |
+| Radio | 305 | 303 | 54 |
+| Browser | 233 | 225 | 43 |
+| My Album | 459 | 374 | 290 |
+
+The clearest improvement on an immediate phone open was My Album. For the other five applications, the medians moved by at most eight milliseconds in either direction. The largest gains came when the browser had time to fill its cache.
+
+**Cost of preparation.** The current checkout can request up to 36 additional files totaling 259,250 uncompressed bytes, including the portrait and game icons. This can consume data for applications a visitor never opens. The browser may decline the hints. The application skips them for file URLs, hidden tabs, offline sessions, reported Data Saver and reported 2G or 3G connections. The list excludes MP3s, album pictures, remote pages and game downloads. Background requests cannot start playback or create hidden windows.
+
+## Viewing photos
+
+In 1.8, viewing a high-resolution photo could request 13,086,569 bytes for an image displayed at 343 × 193 CSS pixels on a phone. The new catalog selects a 239,758-byte WebP for that image and records the original dimensions for Properties.
+
+- Opening each of the ten photos once requires **2,023,887 image bytes** instead of 56,940,316, a reduction of **96.4%**. Both totals exclude the grid, whose thumbnails total 67,116 bytes.
+- One phone pass measured **247–409 ms** from selection through decoding and an animation frame. This covers the ten photos in the tested catalog, with one observation per photo.
+- The viewer and wallpaper can display a lower-resolution copy. The ten full originals remain available through **Save original as…**. The viewer retries the original if a copy fails. Large originals, animated formats and future photos can exceed the timing budget.
+
+## Final touch fix check
+
+The three-run tables above were recorded before the Browser focus fallback. A separate check after that fix repeated one cold run per profile and one phone pass over the ten photos. The largest observed times in that final check were 431 ms for startup, 376 ms for a local application and 466 ms for a photo. These observations are separate from the medians above.
+
+## Reproduce
+
+Install [the test dependencies](release.md#2-verify-the-checkout) first. Run each profile separately on an otherwise quiet machine.
+
+```sh
+python tests/measure_startup.py
+python tests/measure_windows.py --photos --strict
+python tests/measure_windows.py --tablet --strict
+python tests/measure_windows.py --idle 3700 --strict
+```
+
+To compare against the release that introduced the ten-photo catalog, use the current benchmark with a separate checkout.
+
+```sh
+git worktree add --detach ../win95-v18 5b97ee8
+python tests/measure_windows.py --root ../win95-v18
+```
+
+The script prints each run. **CHECK** means a result reached 500 ms. **OVER LIMIT** means it exceeded 1,000 ms. One preliminary local run timed out during navigation. After increasing the test server's connection queue and adding pending-request diagnostics, all six idle-profile runs completed. The cause of that timeout was not confirmed.
+
+## What to check after deployment
+
+These measurements are local. They do not account for DNS, a TLS handshake, a distant GitHub Pages edge, slow hardware, audio buffering or third-party services. On the published 1.8 site, a request for the Catch Me If You Can frame took more than 14 seconds in one retry. Opening the local Games launcher and starting a remote game are distinct operations.
+
+After publishing, test a first visit and a repeat visit on the target network. Check the initial HTML request separately, open the six applications, then select a photo and start a track. Verify the file sizes and cache behavior in the Network panel. Test third-party previews and games separately.

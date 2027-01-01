@@ -21,7 +21,15 @@ The tool reads JPG, JPEG, PNG, WebP, GIF and AVIF images that the browser can de
 3. Read the summary. Fix unreadable files or any reported errors before publishing. Run the tool again after further edits. A repeat with the same files should report **No changes**.
 4. Reload `index.html` and open Images. Check new entries, same-name replacements and removed names. Review original content and embedded metadata before publishing.
 
-The first sync migrates older previews to content-based filenames and reports them under **Refreshed**. Subsequent syncs detect replacements by file contents even when the byte count and modification date are unchanged. A damaged or missing generated preview is rebuilt. The tool writes new WebP previews, verifies the catalog and only then removes obsolete managed previews. Each preview is at most 200 pixels on the longer side. Files outside the managed set are left alone.
+The first sync migrates older previews to content-based filenames and reports them under **Refreshed**. Subsequent syncs detect replacements by file contents even when the byte count and modification date are unchanged. A damaged or missing generated preview is rebuilt. The tool writes new WebP previews, verifies the catalog and only then removes obsolete managed previews. The grid uses thumbnails up to 200 pixels on the longer side. Files outside the managed set are left alone.
+
+## What goes into the viewer
+
+For large JPEGs and still PNGs, the same **Sync Photos** click also creates a smaller `view-*.webp` in `3d/thumbs/` when it saves at least 15% of the original bytes. The tool tries a maximum long edge of 1,600 pixels, stepping down to 1,280, 1,024 and 840 if the encoded copy exceeds 245,000 bytes. Small files and animated formats can use the original directly. The size target is a guideline for encoding.
+
+The viewer and wallpaper can use a display copy. **Properties** reads original dimensions from the catalog when available. **Save original as…** always opens the original. A missing display copy falls back to the original. Running sync repairs the missing copy.
+
+Keep private originals, draft photos and backups outside the checkout. Only put files intended for public download in `3d/`. The local sync tool preserves the original bytes, including any embedded location or camera metadata.
 
 ## Recovery
 

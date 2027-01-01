@@ -31,6 +31,7 @@
     if (win.dataset.src) setupFrame(win);
   }
   setupGames(desktop);
+  DesktopApps.prepareWindows(desktop);
   const album = DesktopApps.loadAlbum(desktop);
   setupContextMenu(desktop, refreshDesktop, album);
 

@@ -3,32 +3,37 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Ha Nguyen Tien Dat · Win95 Desktop 1.8</title>
+    <title>Ha Nguyen Tien Dat · Win95 Desktop 1.8.1.0</title>
     <meta
       name="description"
       content="Explore Ha Nguyen Tien Dat’s interactive desktop portfolio, radio, browser and games."
     />
     <meta property="og:url" content="https://datit-026.github.io/Win95WebProject/" />
     <meta property="og:title" content="Win95 · Interactive Desktop Portfolio" />
-    <link rel="icon" href="favicon.png" />
-    <link rel="stylesheet" href="css/desktop.css" />
-    <script defer src="js/models/geometry.js"></script>
-    <script defer src="js/controllers/pointer.js"></script>
-    <script defer src="js/vendor/fos.js"></script>
-    <script defer src="js/views/desktop.js"></script>
-    <script defer src="js/controllers/apps.js"></script>
-    <script defer src="js/models/album.js"></script>
-    <script defer src="js/views/album.js"></script>
-    <script defer src="js/controllers/context-menu.js"></script>
-    <script defer src="js/controllers/desktop.js"></script>
+    <link rel="icon" href="assets/img/favicon.png" />
+    <link rel="stylesheet" href="assets/css/desktop.css" />
+    <script defer src="assets/js/models/geometry.js"></script>
+    <script defer src="assets/js/controllers/pointer.js"></script>
+    <script defer src="assets/js/vendor/fos.js"></script>
+    <script defer src="assets/js/views/desktop.js"></script>
+    <script defer src="assets/js/controllers/apps.js"></script>
+    <script defer src="assets/js/controllers/context-menu.js"></script>
+    <script defer src="assets/js/controllers/desktop.js"></script>
+    <!-- Discover the six visible icons before desktop.js creates the shortcuts. -->
+    <link rel="preload" as="image" href="assets/img/thispc.png" fetchpriority="low" />
+    <link rel="preload" as="image" href="assets/img/about.png" fetchpriority="low" />
+    <link rel="preload" as="image" href="assets/img/games.png" fetchpriority="low" />
+    <link rel="preload" as="image" href="assets/img/radio.png" fetchpriority="low" />
+    <link rel="preload" as="image" href="assets/img/images.png" fetchpriority="low" />
+    <link rel="preload" as="image" href="assets/img/browser.png" fetchpriority="low" />
   </head>
   <body>
     <noscript>This desktop needs JavaScript. Please enable it to open applications.</noscript>
     <fos-desktop id="mainDesktop" tabindex="-1" icons-locked aria-label="Desktop">
       <fos-bar>
         <fos-menu name="Start">
-          <span class="start-label"><img src="favicon.png" alt="" />Start</span>
-          <div class="menu-list"><strong>Menu (1.8)</strong><hr /></div>
+          <span class="start-label"><img src="assets/img/favicon.png" alt="" />Start</span>
+          <div class="menu-list"><strong>Menu (1.8.1.0)</strong><hr /></div>
         </fos-menu>
         <div id="tasks" role="group" aria-label="Open windows"></div>
         <div id="switcher" hidden>
@@ -64,23 +69,23 @@
         <div class="profile">
           <div class="identity">
             <div class="w95-avatar-frame">
-              <img alt="Ha Nguyen Tien Dat" loading="lazy" src="img/young-me.jpg" />
+              <img alt="Ha Nguyen Tien Dat" loading="lazy" src="assets/img/young-me.jpg" />
             </div>
 
             <fieldset class="w95-fieldset">
               <legend class="w95-legend">User Profile</legend>
               <div class="username">
-                <img alt="" loading="lazy" src="img/profile/user_computer-0.png" />
+                <img alt="" loading="lazy" src="assets/img/profile/user_computer-0.png" />
                 <h3>Ha Nguyen Tien Dat</h3>
               </div>
               <hr />
               <ul>
                 <li>
-                  <img class="check" alt="" loading="lazy" src="img/profile/check-0.png" />FPT
+                  <img class="check" alt="" loading="lazy" src="assets/img/profile/check-0.png" />FPT
                   University (2025)
                 </li>
                 <li>
-                  <img class="check" alt="" loading="lazy" src="img/profile/check-0.png" />Tran Bien
+                  <img class="check" alt="" loading="lazy" src="assets/img/profile/check-0.png" />Tran Bien
                   High School (2021- 2024)
                 </li>
               </ul>
@@ -100,7 +105,7 @@
                 <img
                   alt=""
                   loading="lazy"
-                  src="img/profile/directory_open_file_mydocs_small-0.png"
+                  src="assets/img/profile/directory_open_file_mydocs_small-0.png"
                 />
                 GitHub Repo
               </a>
@@ -111,7 +116,7 @@
                 rel="noopener noreferrer"
                 class="w95-button"
               >
-                <img alt="" loading="lazy" src="img/profile/cd_audio_cd-0.png" />
+                <img alt="" loading="lazy" src="assets/img/profile/cd_audio_cd-0.png" />
                 YouTube Channel
               </a>
 
@@ -121,7 +126,7 @@
                 rel="noopener noreferrer"
                 class="w95-button"
               >
-                <img alt="" loading="lazy" src="img/profile/msagent-1.png" />
+                <img alt="" loading="lazy" src="assets/img/profile/msagent-1.png" />
                 Facebook
               </a>
 
@@ -131,13 +136,13 @@
                 rel="noopener noreferrer"
                 class="w95-button"
               >
-                <img alt="" loading="lazy" src="img/profile/world-0.png" />
+                <img alt="" loading="lazy" src="assets/img/profile/world-0.png" />
                 My Website
               </a>
             </div>
 
             <div class="email">
-              <img alt="" loading="lazy" src="img/profile/envelope_closed-0.png" />
+              <img alt="" loading="lazy" src="assets/img/profile/envelope_closed-0.png" />
               <a href="mailto:tiendatha2006@gmail.com"> tiendatha2006@gmail.com </a>
             </div>
           </fieldset>

@@ -7,7 +7,7 @@ const DesktopView = (() => {
     item.setAttribute('name', label);
     const image = new Image();
     image.alt = '';
-    image.src = 'img/' + icon + '.png';
+    image.src = 'assets/img/' + icon + '.png';
     if (lazy) image.loading = 'lazy';
     item.append(image, document.createTextNode(label));
     return item;

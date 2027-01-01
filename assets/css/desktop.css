@@ -24,6 +24,9 @@ body {
 button,
 .start-label,
 fos-window::part(buttons) {
+  -webkit-appearance: none;
+  appearance: none;
+  border-radius: 0;
   background: var(--surface);
   box-shadow: var(--raised);
   border: 0;
@@ -1134,5 +1137,5 @@ fos-window::part(top) {
   inset: 0;
   z-index: 9999;
   pointer-events: none;
-  background: url('../bg.png') repeat;
+  background: url('../img/bg.png') repeat;
 }

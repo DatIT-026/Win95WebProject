@@ -172,6 +172,12 @@
   });
   byId('reload').addEventListener('click', render);
   byId('home').addEventListener('click', () => visit(() => HOME));
+  // Firefox can focus just the iframe on the first tap. Preserve an existing caret or selection.
+  for (const field of [address, byId('terms')]) {
+    field.addEventListener('click', () => {
+      if (document.activeElement !== field) field.focus({ preventScroll: true });
+    });
+  }
   address.addEventListener('focus', () => address.select());
   address.addEventListener('input', () => {
     error.hidden = true;
