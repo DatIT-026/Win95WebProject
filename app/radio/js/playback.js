@@ -52,13 +52,14 @@ window.addEventListener('load', () => {
   };
   narrow.addEventListener('change', () => expand(!queue.hidden));
 
+  let scrubbing = false;
   function progress() {
     const media = active();
     const duration = Number.isFinite(media.duration) ? media.duration : 0;
     seek.disabled = !duration || !media.seekable.length || media.seekable.end(media.seekable.length - 1) <= 0;
     seek.max = duration;
-    seek.value = media.currentTime;
-    const elapsed = stamp(media.currentTime);
+    if (!scrubbing) seek.value = media.currentTime;
+    const elapsed = stamp(scrubbing ? seek.valueAsNumber : media.currentTime);
     seek.setAttribute('aria-valuetext', elapsed);
     get('clock').textContent = elapsed + ' / ' + stamp(duration || radio.playlist[playlist.selectedIndex].seconds);
   }
@@ -77,6 +78,7 @@ window.addEventListener('load', () => {
   }
 
   function trackChanged() {
+    scrubbing = false;
     current?.removeAttribute('aria-current');
     const i = playlist.selectedIndex;
     current = songs.children[i];
@@ -126,8 +128,19 @@ window.addEventListener('load', () => {
     else button.click();
     refresh();
   };
+  // Preview the timestamp during a drag. One committed seek avoids a chain
+  // of cancelled MP3 range requests on slow connections.
   seek.oninput = () => {
-    active().currentTime = seek.valueAsNumber;
+    scrubbing = true;
+    progress();
+  };
+  seek.onchange = () => {
+    scrubbing = false;
+    if (!seek.disabled) active().currentTime = seek.valueAsNumber;
+    progress();
+  };
+  seek.onpointercancel = seek.onblur = () => {
+    scrubbing = false;
     progress();
   };
 

@@ -1701,7 +1701,16 @@ class Desktop(unittest.TestCase):
                 frame.locator('#hideQueue').click()
             frame.locator('#toggle').tap()
             frame.wait_for_function('radio.player.paused')
-            frame.locator('#seek').fill('15')
+            frame.evaluate("""() => {
+                const slider = document.querySelector('#seek');
+                for (const second of [5, 10, 15]) {
+                    slider.value = second;
+                    slider.dispatchEvent(new Event('input'));
+                }
+            }""")
+            self.assertLess(frame.evaluate('radio.player.currentTime'), 5)
+            expect(frame.locator('#seek')).to_have_attribute('aria-valuetext', '0:15')
+            frame.locator('#seek').dispatch_event('change')
             frame.wait_for_function('radio.player.currentTime >= 14.8')
             frame.locator('#restart').tap()
             frame.wait_for_function('!radio.player.paused && radio.player.currentTime < 3')
