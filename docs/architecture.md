@@ -1,6 +1,6 @@
 # Architecture and design decisions
 
-**Scope** · Version 1.8.1.0 keeps a static desktop, three standalone applications and remote game frames. The application must run both from a GitHub Pages subdirectory and from an extracted folder.
+**Scope** · Version 1.8.2.0 keeps a static desktop, three standalone applications and remote game frames. The application must run both from a GitHub Pages subdirectory and from an extracted folder.
 
 ## How a window opens
 
@@ -13,7 +13,7 @@ The visible stack has one active window when nonempty. Closing a background wind
 
 ## Window preparation
 
-The initial page contains the desktop shell. The browser can discover the six shortcut icons during HTML parsing. Static files for unopened apps can enter the HTTP cache after an intentional mouse hover or idle time. A hint never creates an iframe, instantiates Radio, starts a game or fetches album pictures. Each app still has a normal first-open path if the hint is ignored. [Performance measurements](performance.md) cover both paths.
+The initial page contains the desktop shell. The browser can discover the six shortcut icons during HTML parsing. Static files for unopened apps can enter the HTTP cache after an intentional mouse hover or idle time. A hint never creates an iframe, instantiates Radio, starts a game or downloads original media. The album catalog contains up to 12 small tile previews. Each app still has a normal first-open path if the hint is ignored. [Performance measurements](performance.md) cover both paths.
 
 ## Model, view and controller boundaries
 
@@ -31,7 +31,7 @@ The [desktop entry point](../index.html) and [Browser entry point](../app/browse
 
 - The work area ends above the taskbar. Size and position calculations operate on CSS pixels. Pointer capture follows the primary pointer until release, cancellation or loss of capture. A viewport change rechecks the bounds.
 - The album model keeps stable indices into the original catalog. A separate ordered list contains matches. Search, favorites, counters, arrow keys and slides use that same list. A missing selection is represented by `-1`.
-- Each thumbnail starts loading when it approaches the gallery viewport. A 160-pixel vertical margin allows nearby previews to arrive before scrolling. Without IntersectionObserver, native lazy loading takes over. A failed thumbnail falls back to its original.
+- After the initial inline previews, each thumbnail starts loading when it approaches the gallery viewport. A 160-pixel vertical margin allows nearby previews to arrive before scrolling. Without IntersectionObserver, native lazy loading takes over. A failed photo thumbnail falls back to its original. A missing poster never fetches a video.
 - A selection change invalidates pending clipboard feedback. Reading image dimensions also checks that the result belongs to the current request. Closing the viewer cancels the slide timer.
 - The clock schedules its next update at a minute boundary. The repeating RGB mask ignores pointer events. Refresh retries icons and window bounds without rebuilding application frames.
 
@@ -45,6 +45,10 @@ The Lucky and Fumo projects have compatibility paths for local previews. On affe
 
 ## Radio and offline distribution
 
+The [music catalog](../app/radio/radio-file/tracks.js) supplies names, file paths, durations and content versions. The player uses one active media element for the toolbar and playlist. The latest selection owns pending local reads.
+
 The [playback adapter](../app/radio/js/playback.js) prepares the selected track. On local file origins a generated classic script supplies an audio data URL to Web Audio. If that copy or Web Audio is unavailable, the MP3 can still play through a separate media element without the effect. The normal web path uses the MP3 directly.
+
+The playlist drawer docks to the right at 560 CSS pixels. Narrower windows use a dismissible overlay. Software WebGL renderers that would stall during shader compilation use the five original 2D effects.
 
 The six animation source files and the Radio entry script match the 1.7.2.0 baseline. The CSS fits the canvas into the available area without changing its drawing algorithm. The [release builder](../tools/build_release.py) derives local wrappers from the actual playlist and the album files from [the catalog](../3d/photos.js). Local audio wrappers stay out of version control. The catalog and both sizes of generated image assets ship with the site.

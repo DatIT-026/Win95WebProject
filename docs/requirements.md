@@ -1,6 +1,6 @@
 # Functional specification
 
-**Product** · Win95 Web Project 1.8.1.0
+**Product** · Win95 Web Project 1.8.2.0
 
 **Audience** · Visitors, maintainers and reviewers
 
@@ -8,7 +8,7 @@
 
 ## Goal
 
-Visitors can explore a personal portfolio, listen to music and switch activities without losing their place. Maintainers can add photos and prepare a portable copy without editing the desktop application. The project has no account service or backend.
+Visitors can explore a personal portfolio, listen to music and switch activities without losing their place. Maintainers can update photos, clips and music and prepare a portable copy without editing the desktop application. The project has no account service or backend.
 
 ## Window lifecycle
 
@@ -43,6 +43,8 @@ Maximizing changes size independently of focus. Minimized windows remain reachab
 | WEB-04 | Click in the Train Ride demo | The exact project path can request pointer lock. Escape releases it. Neighboring sites keep the standard sandbox. |
 | MEDIA-01 | Play any bundled track over HTTP or from the extracted release | Playback advances and the canvas fits without scrollbars. Changing tracks preserves the effect. Clicking the playing canvas pauses it. |
 | MEDIA-02 | A track is missing or Web Audio is unavailable | The next available track remains playable. Direct playback may omit the visualizer. |
+| MEDIA-03 | Switch songs and use the toolbar | The selected title, playback state and position follow the active source. Only the last requested song plays after rapid changes. |
+| MEDIA-04 | Sync the MP3 folder | Preserve retained titles and order. Confirm clearing an empty folder. Rebuild local playback copies without changing the source MP3s. |
 | GAME-01 | Select any of the four games | Wait for Load Game before mounting an online frame. Closing the game removes it. |
 | PC-01 | Click Scan Now repeatedly | Only one progress cycle runs. Reopening clears progress and the fixed message. This application reads no device files. |
 | IMG-01 | Open an album tile and navigate | Display the selected photo and its original filename. Keep the original available for saving. Left and Right wrap within the visible order. Escape closes the active viewer. |
@@ -52,6 +54,7 @@ Maximizing changes size independently of focus. Minimized windows remain reachab
 | IMG-05 | Start a slide show | Advance every four seconds while active. Space or a tap toggles pause. Manual navigation respects pause. |
 | IMG-06 | Load malformed data or encounter a missing resource | Reject incomplete entries together. Reopening retries a failed controller or list. An unavailable image cannot prevent navigating to another photo. |
 | IMG-07 | Synchronize the photo folder | Leave originals intact. Retain order for existing names, regenerate changed previews, append new names once and retire deleted entries. Confirm an empty collection. Preserve previous previews if writing the catalog fails. |
+| IMG-08 | Open a supported video | Show the poster until Play clip. Leaving the item releases its media. Never offer a video as wallpaper. |
 
 ## Address rules
 
@@ -67,7 +70,7 @@ Maximizing changes size independently of focus. Minimized windows remain reachab
 ## Release criteria
 
 - **PERF-01** · The untouched reference desktop requests fewer than 100,000 unique local file bytes, with no application frame, remote request, photo or audio track loaded at startup.
-- **PERF-02** · Target a mean of at most 300 ms and a maximum of 500 ms for first usable local content on the [reference profile](performance.md). External site navigation and game downloads are measured separately.
+- **PERF-02** · Target a mean of at most 300 ms and each result below 500 ms for first usable local content on the [reference profile](performance.md). External site navigation and game downloads are measured separately.
 - **PKG-01** · An extracted release opens from disk with the network disabled. Include all local application assets, the original playlist and generated playback copies. Exclude Git metadata, documentation, development tools and test output.
 
 See [verification](verification.md) for test coverage and remaining limits.

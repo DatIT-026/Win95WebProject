@@ -1,0 +1,38 @@
+# Radio · Manage the playlist
+
+## Listening
+
+Select a song and press **Play**, or open **Playlist** and click a title to start it. On a phone the list closes when you choose a song. On a wide screen you can leave it open on the right. Click **Playlist** again or use **×** to close it.
+
+| Control | Result |
+| --- | --- |
+| Previous and Next | Start the neighboring track. These buttons wrap at the ends of the list. |
+| Play and Pause | Start playback or resume at the current position. Tapping the visualization pauses the music. |
+| Stop | Pause and return to the start of the track. |
+| Restart | Play the current song from the beginning. |
+| Seek | Drag to change the playback position. This requires a seekable source. |
+
+At the end of a song the player continues to the next one. The last track ends the session. Minimizing keeps the music playing. Closing Radio releases the player.
+
+## Change songs without editing code
+
+Use a source checkout on your computer. The offline download is for listening and browsing.
+
+1. In `app/radio/radio-file/`, add MP3s, remove unwanted tracks, or replace an MP3 with another one using exactly the same filename. Keep `tracks.js`. Put private files and backups elsewhere.
+2. Open [tools/update-radio.html](../tools/update-radio.html) locally in desktop Chrome or Edge. Click **Sync Music**, choose the **radio-file** folder and allow writes. Subsequent clicks in the same tab reuse that folder.
+3. Check the counts. Existing titles and positions are preserved. New tracks use their filenames as titles and appear after the existing songs in natural filename order. Renaming a file counts as removing the old track and adding a new one. The tool asks before clearing the last track.
+4. Reload the desktop and reopen Radio. Try the list, the seek bar and the transport controls. If a track fails, check that it is a playable MP3 and run sync again.
+
+The tool reads the local files in sequence. It records a content fingerprint for cache invalidation, updates `tracks.js` and prepares local playback copies in the ignored `offline/` directory. These copies support the waveform when the desktop runs from disk. Sync never rewrites the source MP3s. The release builder generates its own copies.
+
+## Publish
+
+Review the file list and your rights to distribute each song. Deleted tracks can remain in Git history and previous downloads.
+
+```sh
+git add -A -- app/radio/radio-file
+git diff --cached --stat
+git diff --cached -- app/radio/radio-file/tracks.js
+```
+
+Commit the MP3 changes and catalog together. Follow the [release guide](release.md) to rebuild the offline download whenever the playlist changes.

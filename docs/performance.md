@@ -1,6 +1,52 @@
 # Window, photo and audio performance
 
-## Mobile fixes following 939a304
+## Version 1.8.2.0
+
+The target is a mean of 300 ms or less for each action and every sample below 500 ms. **Cold starts and audio onset still miss this target.** The following measurements use Chromium 159 on a local HTTP/1.1 server. A cold run uses a new browser context. All profiles retain the same desktop and media files.
+
+### What visitors can expect
+
+| Action in milliseconds | Mean | Highest | Samples |
+| --- | ---: | ---: | ---: |
+| Radio controls, 1 Mbps and 4× CPU slowdown | 74.7 | 164 | 36 taps |
+| Open an app on a phone, 10 Mbps | 182.5 | 316 | 6 windows |
+| Open an app on a phone, 1 Mbps and 4× CPU slowdown | 396.5 | 524 | 6 windows |
+| Same profile after four seconds on the desktop | 190 | 307 | 6 windows |
+| Phone photo display copy, 10 Mbps | 145.6 | 182 | 10 photos |
+| Phone photo display copy, 1 Mbps and 4× CPU slowdown | 300.5 | 358 | 10 photos |
+| First audio signal with immediate Play, 1 Mbps | 624.2 | 736 | 5 tracks |
+| First audio signal with 600 ms of prior preparation, 1 Mbps | 267.6 | 395 | 5 tracks |
+
+The control check measures pointer release through two animation frames and verifies the resulting state. It exercises the playlist, Play, Pause, Restart, five quick advances, Previous and Stop at widths of 393, 768 and 640 pixels. The standalone rain effect took 1,076 ms on a software WebGL renderer in a separate diagnostic run. Known software renderers now use the same five effects as the embedded desktop. The original drawing files are unchanged.
+
+The window rows summarize different actions in one fixed sequence. They do not establish a per-action guarantee. Each run opens PC Care, About, Games, Radio, Browser and My Album once. The desktop startup column measures navigation through decoded shortcut icons. A separate first-launch test opened Browser directly in 588 ms at 1 Mbps with no CPU slowdown. The album burst test showed a decoded preview in at most 19 ms at that network speed, with the last display copy ready in 338 ms.
+
+| Profile in milliseconds | Desktop startup | PC Care | About | Games | Radio | Browser | Album |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Desktop, 10 Mbps | 431 | 212 | 219 | 125 | 337 | 113 | 64 |
+| Phone, 10 Mbps | 404 | 199 | 204 | 127 | 316 | 140 | 109 |
+| Desktop, 1 Mbps and 4× slowdown | 1,293 | 526 | 510 | 442 | 461 | 297 | 237 |
+| Phone, 1 Mbps and 4× slowdown | 1,284 | 443 | 491 | 490 | 524 | 242 | 189 |
+| Desktop, same slow profile after 4 s idle | 1,544 | 410 | 168 | 81 | 354 | 226 | 199 |
+| Phone, same slow profile after 4 s idle | 1,502 | 161 | 133 | 72 | 307 | 201 | 266 |
+
+The 10 Mbps profile uses 80 ms latency. The 1 Mbps profile uses 150 ms. CPU slowdown applies only where marked. Window timings include local content and exclude external site and game downloads. Audio measurements start on Play and stop at a Web Audio peak above 0.005. The preparation interval is excluded. Hardware speaker latency is outside this test. A quiet introduction can take several hundred milliseconds even when playback has started. The release keeps the original MP3 bytes.
+
+### Repeat the measurements
+
+Run the commands separately to limit contention. Increase the run count for trend comparisons. The strict window check evaluates individual operations and reports threshold failures.
+
+```sh
+python tests/measure_controls.py
+python tests/measure_windows.py --runs 1 --photos
+python tests/measure_windows.py --runs 1 --photos --weak --cpu 4 --strict
+python tests/measure_windows.py --runs 1 --photos --weak --cpu 4 --idle 4000
+python tests/measure_burst.py
+python tests/measure_radio.py --delay 0
+python tests/measure_radio.py --delay 600
+```
+
+## Previous mobile fixes following 939a304
 
 The target is a mean of 300 ms or less with no sample above 500 ms. The target is **not met across all conditions**. These are local Chromium measurements at 393 × 852 with network emulation. They do not predict every phone or GitHub Pages response.
 

@@ -1,6 +1,19 @@
 # Verification report
 
-## Mobile fixes following 939a304
+## Version 1.8.2.0
+
+| Area | Check |
+| --- | --- |
+| Application logic | 44 Node tests passed. The clip cases cover mixed-case extensions, search, favorites and encoded original paths. |
+| Desktop | 83 Chromium tests passed in two groups. The playlist layout and classic touch checks also passed in Firefox and WebKit. |
+| Radio | Tested local and HTTP playback, switching, stop, restart, progress, keyboard access, the current selection after rapid taps and the direct audio fallback. |
+| Maintenance tools | Used real browser storage handles with the folder picker substituted. Tested MP3 additions, same-name replacement, deletion, invalid input and an empty catalog. |
+| Mixed album | A separate temporary collection contained JPEG, PNG, WebP, MP4 and WebM. Both clips played over HTTP and from disk. Test media stays outside the release. |
+| Offline ZIP | Compared packaged files and playback copies with the checkout. Opened all six apps with networking disabled and played every included track. |
+
+See the [timing report](performance.md) for the performance budget, measurements and misses. Touch emulation cannot establish the behavior of every real iPhone or tablet. The native operating system folder picker and production hosting still require a manual check.
+
+## Previous mobile fixes following 939a304
 
 The input regression exercises profile text at eight widths and opens File, Edit, View and Help with both mouse and touch. It checks Properties, Find, List, Thumbnails and Help on Chromium, WebKit and Firefox. Physical iPhone validation remains outstanding. The album sync test checks that compact copies are tracked, repaired and cleaned up with their sources.
 
