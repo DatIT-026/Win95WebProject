@@ -1,3 +1,11 @@
+// The original renderer only enables the WebGL effect in a standalone page.
+// A dynamically inserted classic script still participates in window.load.
+if (!window.frameElement) {
+	const effect = document.createElement('script');
+	effect.src = 'js/Animation07.js';
+	document.head.append(effect);
+}
+
 class Radio {
 
 	constructor(){

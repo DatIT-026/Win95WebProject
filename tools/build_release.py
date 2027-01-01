@@ -21,6 +21,7 @@ assets/js/controllers/pointer.js assets/js/controllers/desktop.js assets/js/cont
 assets/js/controllers/apps.js assets/js/controllers/context-menu.js
 assets/img/thispc.png assets/img/about.png assets/img/games.png assets/img/radio.png assets/img/images.png assets/img/browser.png
 assets/img/cmiyc.png assets/img/genius.png assets/img/invaderz.png assets/img/scramble.png assets/img/young-me.jpg
+assets/img/small/cmiyc.webp assets/img/small/genius.webp assets/img/small/scramble.webp assets/img/small/young-me.webp
 assets/img/profile/cd_audio_cd-0.png assets/img/profile/check-0.png
 assets/img/profile/directory_open_file_mydocs_small-0.png assets/img/profile/envelope_closed-0.png
 assets/img/profile/msagent-1.png assets/img/profile/user_computer-0.png assets/img/profile/world-0.png

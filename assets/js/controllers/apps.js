@@ -151,7 +151,7 @@ const DesktopApps = (() => {
     const updateFrames = setupFrameSizing(desktop);
     const icons = desktop.querySelector('#gamesIcons');
     for (const [id, label, title, upload] of games) {
-      const icon = shortcut(id, label, id, true);
+      const icon = shortcut(id, label, id === 'invaderz' ? id : 'small/' + id + '.webp', true);
       icon.setAttribute('fixed', '');
       icons.append(icon);
 
@@ -242,7 +242,7 @@ const DesktopApps = (() => {
       ['browser', ['index.html', 'css/style.css', 'models/navigation.js', 'views/browser.js',
         'controllers/browser.js', 'img/google-logo.jpg'].map(p => 'app/browser/' + p)],
       ['radio', ['index.html', 'css/main.css', 'radio-file/tracks.js', 'js/Radio.js', 'js/main.js', 'js/playback.js',
-        ...['01', '02', '03', '05', '06', '07'].map(n => 'js/Animation' + n + '.js')
+        ...['01', '02', '03', '05', '06'].map(n => 'js/Animation' + n + '.js')
       ].map(p => 'app/radio/' + p)],
       ['art3d', [...albumScripts, catalogPath]],
       ['aboutme', images('.profile img')],
@@ -283,7 +283,7 @@ const DesktopApps = (() => {
     desktop.addEventListener('pointerdown', event => {
       if (!event.isPrimary || event.pointerType === 'mouse') return;
       const name = event.target.closest('fos-icon, fos-menu-item')?.getAttribute('href');
-      if (name === 'browser' || name === 'thispc') prepare(name);
+      prepare(name);
     }, { passive: true });
     // A stationary cursor over the first icon can fire pointerover during navigation.
     desktop.addEventListener('pointermove', anticipate, { passive: true });

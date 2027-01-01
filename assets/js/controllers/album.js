@@ -187,7 +187,7 @@ function setupAlbum(desktop) {
     };
     if (!quick.hidden && now - lastChange < 150) {
       image.removeAttribute('src');
-      upgrade = setTimeout(load, 90);
+      upgrade = setTimeout(load, 65);
     } else load();
     lastChange = now;
     image.alt = name;

@@ -1073,7 +1073,7 @@ class Desktop(unittest.TestCase):
         }""")
         self.assertEqual(result, [0, 0, 0])
         self.assertEqual(len(self.page.frames), 1)
-        self.assertFalse([url for url in self.requests if url.endswith('.mp3')])
+        self.assertFalse([url for url in self.requests if urlsplit(url).path.lower().endswith('.mp3')])
 
     def test_browser_request_race(self):
         ui = self.launch('browser').frame_locator('iframe')
@@ -1327,7 +1327,7 @@ class Desktop(unittest.TestCase):
                 "radio.player.currentTime > 0.05", timeout=6000)
             ui.locator('canvas:visible').click()
             expect(ui.locator('#btnPlay')).to_be_visible()
-        self.assertEqual(len(set(url for url in self.requests if url.endswith('.mp3'))), 5)
+        self.assertEqual(len(set(url for url in self.requests if urlsplit(url).path.lower().endswith('.mp3'))), 5)
 
     def check_original_tab(self, link, name):
         before = self.page.url
