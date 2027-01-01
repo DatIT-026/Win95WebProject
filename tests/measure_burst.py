@@ -19,11 +19,22 @@ def run(browser, url, rate, latency):
       const quick = document.querySelector('.quick-photo');
       const frame = () => new Promise(requestAnimationFrame);
       const samples = [];
-      let t;
+      let t, lastClip;
       const count = Math.min(10, tiles.length);
       for(let i=0; i<count; i++){
         t=performance.now();
         (i ? document.querySelector('#next') : tiles[0]).click();
+        lastClip = document.querySelector('.image-area video');
+        if (lastClip) {
+          if (lastClip.getAttribute('aria-label') !== tiles[i].title) throw Error('Stale clip');
+          const poster = new Image();
+          poster.src = lastClip.poster;
+          await poster.decode();
+          await frame();
+          samples.push(Math.round(performance.now()-t));
+          await new Promise(r=>setTimeout(r,65));
+          continue;
+        }
         const visible = quick.hidden ? img : quick;
         await visible.decode();
         await frame();
@@ -34,6 +45,7 @@ def run(browser, url, rate, latency):
         samples.push(Math.round(performance.now()-t));
         await new Promise(r=>setTimeout(r,65));
       }
+      if (lastClip) return {feedbackMs:samples, finalPosterMs:samples.at(-1)};
       while (!img.hasAttribute('src') || !quick.hidden) {
         if (performance.now()-t > 15000) throw Error('Display copy timed out');
         await frame();

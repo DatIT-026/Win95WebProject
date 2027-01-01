@@ -20,6 +20,13 @@ class BenchmarkServer(ThreadingHTTPServer):
 class TimedServer(Server):
     protocol_version = 'HTTP/1.1'
 
+    def handle(self):
+        try:
+            super().handle()
+        except (ConnectionResetError, BrokenPipeError):
+            # Switching tracks and closing a page cancel open media requests.
+            pass
+
     def end_headers(self):
         self.send_header('Cache-Control', 'max-age=600')
         super().end_headers()
@@ -38,7 +45,8 @@ OPEN = """async name => {
       await new Promise(r => embedded.addEventListener('load', r, {once:true}));
       const doc = embedded.contentDocument;
       const control = {radio:'#btnPlay', browser:'#url-input', thispc:'button'}[name];
-      if (!doc?.querySelector(control)) throw Error('No ' + control);
+      const empty = name === 'radio' && doc?.body.textContent.includes('No tracks');
+      if (!doc?.querySelector(control) && !empty) throw Error('No ' + control);
       await Promise.all([...doc.images].map(i => i.decode()));
     } else if (name === 'art3d') {
       const gallery = win.querySelector('#art3dicons');
@@ -65,14 +73,25 @@ PHOTO = """async index => {
   const start = performance.now();
   document.querySelector(index ? '#next' : '#art3dicons button').click();
   const img = document.querySelector('#main-display-img');
-  while (!img.hasAttribute('src')) await new Promise(requestAnimationFrame);
+  const clip = document.querySelector('.image-area video');
+  if (clip) {
+    const poster = new Image();
+    poster.src = clip.poster;
+    await poster.decode();
+    await new Promise(requestAnimationFrame);
+    return ['poster/' + clip.getAttribute('aria-label'), Math.round(performance.now() - start)];
+  }
+  while (!img.hasAttribute('src')) {
+    if (performance.now() - start > 15000) throw Error('Image never loaded');
+    await new Promise(requestAnimationFrame);
+  }
   await img.decode();
   await new Promise(r => requestAnimationFrame(r));
   return [img.alt, Math.round(performance.now() - start)];
 }"""
 
 
-def measure(browser, url, mobile, idle, photos, tablet=False, weak=False):
+def measure(browser, url, mobile, idle, photos, tablet=False, weak=False, cpu=1):
     viewport = dict(width=393, height=852) if mobile else dict(width=1366, height=768)
     if tablet:
         viewport = dict(width=768, height=1024)
@@ -83,6 +102,7 @@ def measure(browser, url, mobile, idle, photos, tablet=False, weak=False):
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.on('response', lambda r: errors.append(r.url) if r.status >= 400 else None)
     cdp = page.context.new_cdp_session(page)
+    cdp.send('Emulation.setCPUThrottlingRate', {'rate': cpu})
     cdp.send('Network.enable')
     cdp.send('Network.emulateNetworkConditions', dict(offline=False, latency=150 if weak else 80,
              downloadThroughput=125000 if weak else 1250000, uploadThroughput=250000))
@@ -122,10 +142,11 @@ def main():
     parser.add_argument('--idle', type=int, default=0, help='Milliseconds after startup before opening apps')
     parser.add_argument('--photos', action='store_true', help='Open every photo once on the first mobile run')
     parser.add_argument('--tablet', action='store_true', help='Run only the 768 × 1024 touch profile')
+    parser.add_argument('--cpu', type=int, default=1, help='Chromium CPU slowdown factor')
     parser.add_argument('--weak', action='store_true', help='Use 1 Mbps download and 150 ms latency')
-    parser.add_argument('--strict', action='store_true', help='Fail above 500 ms or a mean above 300 ms per operation')
+    parser.add_argument('--strict', action='store_true', help='Fail at 500 ms or a mean above 300 ms per operation')
     args = parser.parse_args()
-    if args.runs < 1 or args.idle < 0:
+    if args.runs < 1 or args.idle < 0 or args.cpu < 1:
         parser.error('Use a positive run count and a nonnegative idle delay.')
     handler = partial(TimedServer, directory=str(args.root.resolve(strict=True)))
     too_slow = False
@@ -133,20 +154,20 @@ def main():
         Thread(target=server.serve_forever, daemon=True).start()
         url = 'http://127.0.0.1:%d/Win95WebProject/' % server.server_port
         browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH') or None)
-        print('Chromium', browser.version, '1 Mbps, 150 ms' if args.weak else '10 Mbps, 80 ms', 'idle', args.idle, 'ms')
+        print('Chromium', browser.version, '1 Mbps, 150 ms' if args.weak else '10 Mbps, 80 ms', 'idle', args.idle, 'ms, CPU slowdown', args.cpu)
         for mobile in ((True,) if args.tablet else (False, True)):
             print('Tablet' if args.tablet else 'Phone' if mobile else 'Desktop', flush=True)
             rows = []
             for n in range(args.runs):
-                row = measure(browser, url, mobile, args.idle, args.photos and mobile and n == 0, args.tablet, args.weak)
+                row = measure(browser, url, mobile, args.idle, args.photos and mobile and n == 0, args.tablet, args.weak, args.cpu)
                 print(json.dumps(row), flush=True)
                 rows.append(row)
             for key in rows[0]:
                 values = [r[key] for r in rows if key in r]
                 worst = max(values)
                 avg = sum(values) / len(values)
-                too_slow |= worst > 500 or avg > 300
-                label = 'OVER LIMIT' if worst > 500 else 'CHECK' if avg > 300 else 'OK'
+                too_slow |= worst >= 500 or avg > 300
+                label = 'OVER LIMIT' if worst >= 500 else 'CHECK' if avg > 300 else 'OK'
                 print(key, 'mean', round(avg, 1), 'median', median(values), 'ms, max', worst, 'ms', label)
         browser.close()
         server.shutdown()

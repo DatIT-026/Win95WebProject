@@ -7,6 +7,15 @@ if (!window.radioTracks?.length) {
 // The original Radio code owns the playlist, effect selection and canvas.
 window.addEventListener('load', () => {
   if (!radio) return;
+  // The standalone rain shader can block a software renderer for over a
+  // second. Match the embedded player's five 2D effects in that case.
+  if (!window.frameElement && gl && typeof Animation07 !== 'undefined') {
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    if (info && /SwiftShader|llvmpipe|softpipe|software rasterizer/i.test(
+        gl.getParameter(info.UNMASKED_RENDERER_WEBGL))) {
+      listAnimations = listAnimations.filter(effect => effect.anim !== Animation07);
+    }
+  }
   const audio = radio.player;
   const playlist = document.getElementById('playlist');
   const button = document.getElementById('btnPlay');
@@ -46,7 +55,7 @@ window.addEventListener('load', () => {
   function progress() {
     const media = active();
     const duration = Number.isFinite(media.duration) ? media.duration : 0;
-    seek.disabled = !duration;
+    seek.disabled = !duration || !media.seekable.length || media.seekable.end(media.seekable.length - 1) <= 0;
     seek.max = duration;
     seek.value = media.currentTime;
     const elapsed = stamp(media.currentTime);

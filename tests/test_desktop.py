@@ -1,6 +1,7 @@
 """Offline Playwright regression checks. External sites are deterministic fixtures."""
 import json
 import os
+import re
 import shutil
 import sys
 from base64 import b64encode
@@ -21,10 +22,53 @@ ALBUM = [{'file': f'{i}.jpg', 'thumb': f'{i}.jpg'} for i in range(1, 7)]
 PHOTO_COUNT = len(ALBUM)
 
 
+
+def radio_fixture(target):
+    # Transport tests exercise five fixed positions and particular failure paths.
+    # Only the temporary fixture uses stand-ins if a maintainer changes the music.
+    # The release test always plays the actual catalog.
+    folder = target / 'app/radio/radio-file'
+    manifest = folder / 'tracks.js'
+    tracks = json.loads(manifest.read_text(encoding='utf-8').split('=', 1)[1].strip().removesuffix(';'))
+    original = [
+        ('Lemon-Tree.mp3', 'Lemon Tree - Fool❜s Garden'),
+        ('Never_Gonna_Give_You_Up_Rick_Astley.mp3', 'Never Gonna Give You Up - Rick Astley'),
+        ('AlanWalker-Fade.mp3', 'Fade - Alan Walker'),
+        ('AlanWalker-Spectre.mp3', 'Spectre - Alan Walker'),
+        ('AlanWalker-All_Falls_Down.mp3', 'All Fall Down - ft. Noah Cyrus & Digital Farm Animals'),
+    ]
+    if [(t['file'], t['name']) for t in tracks] == original:
+        return
+    import io
+    import wave
+    from hashlib import sha256
+    # A short PCM signal avoids requiring an encoder on CI. Chromium detects
+    # the WAV header even at the fixed test URLs.
+    data = io.BytesIO()
+    with wave.open(data, 'wb') as stream:
+        stream.setparams((1, 1, 8000, 0, 'NONE', ''))
+        stream.writeframes(bytes([128, 160, 192, 160, 128, 96, 64, 96]) * 24000)
+    tone = data.getvalue()
+    offline = folder / 'offline'
+    offline.mkdir(exist_ok=True)
+    rows = []
+    for name, title in original:
+        path = folder / name
+        if not path.exists():
+            path.write_bytes(tone)
+        raw = path.read_bytes()
+        (offline / (path.stem + '.js')).write_bytes(
+            b"document.currentScript.audio = 'data:audio/mpeg;base64," + b64encode(raw) + b"';\n")
+        rows.append(dict(file=name, name=title, slug=path.stem,
+                         version=sha256(raw).hexdigest()[:16], seconds=24))
+    manifest.write_text('window.radioTracks = ' + json.dumps(rows) + ';', encoding='utf-8')
+
+
 def make_desktop_fixture(target):
     shutil.copyfile(ROOT / 'index.html', target / 'index.html')
     for name in ('app', 'assets', 'tools', 'docs'):
         shutil.copytree(ROOT / name, target / name)
+    radio_fixture(target)
     folder = target / '3d'
     (folder / 'thumbs').mkdir(parents=True)
     for photo in ALBUM:
@@ -59,9 +103,42 @@ class Server(SimpleHTTPRequestHandler):
             path = path[len('/Win95WebProject'):]
         return super().translate_path(path)
 
+    def send_head(self):
+        # SimpleHTTPRequestHandler ignores byte ranges. Chrome reports a
+        # zero-length seekable range even when the whole MP3 has arrived.
+        path = Path(self.translate_path(self.path))
+        self.remaining = None
+        if path.suffix.lower() not in {'.mp3', '.webm', '.mp4'} or not path.is_file():
+            return super().send_head()
+        size = path.stat().st_size
+        match = re.fullmatch(r'bytes=(\d+)-(\d*)', self.headers.get('Range', ''))
+        start = int(match[1]) if match else 0
+        end = min(size - 1, int(match[2])) if match and match[2] else size - 1
+        if end < start:
+            self.send_error(416)
+            return None
+        self.send_response(206 if match else 200)
+        self.send_header('Accept-Ranges', 'bytes')
+        if match:
+            self.send_header('Content-Range', f'bytes {start}-{end}/{size}')
+        self.remaining = end - start + 1
+        self.send_header('Content-Length', str(self.remaining))
+        self.send_header('Content-Type', self.guess_type(str(path)))
+        self.end_headers()
+        stream = path.open('rb')
+        stream.seek(start)
+        return stream
+
     def copyfile(self, source, outputfile):
         try:
-            super().copyfile(source, outputfile)
+            if self.remaining is None:
+                return super().copyfile(source, outputfile)
+            while self.remaining:
+                chunk = source.read(min(65536, self.remaining))
+                if not chunk:
+                    break
+                outputfile.write(chunk)
+                self.remaining -= len(chunk)
         except (ConnectionResetError, BrokenPipeError):
             pass  # Media frames can be closed during transfer.
 
@@ -301,7 +378,7 @@ class Desktop(unittest.TestCase):
             self.assertEqual(self.page.locator('.start-label').bounding_box(),dict(x=10,y=y,width=72,height=32))
             self.assertEqual(self.page.locator('#clock').bounding_box(),dict(x=w-72,y=y,width=62,height=32))
             self.page.locator('fos-menu').tap()
-            expect(self.page.locator('.menu-list strong')).to_have_text('Menu (1.8.1.0)')
+            expect(self.page.locator('.menu-list strong')).to_have_text('Menu (1.8.2.0)')
             # Reference 1.7.2.0 at 100%: 162px content, 16px insets, 1px borders.
             box = self.page.locator('.menu-list').bounding_box()
             label = self.page.locator('.menu-list strong').bounding_box()
@@ -1578,6 +1655,164 @@ class Desktop(unittest.TestCase):
         expect(button).to_be_enabled()
         return self.page.locator('#result').inner_text()
 
+    def test_playlist_layout(self):
+        win = self.launch('radio')
+        frame = win.locator('iframe').element_handle().content_frame()
+        frame.locator('#showQueue').click()
+        for width, height in [(393, 852), (852, 393), (320, 480), (240, 320), (768, 1024), (1366, 768)]:
+            self.page.set_viewport_size(dict(width=width, height=height))
+            frame.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
+            result = frame.evaluate("""() => {
+              const bounds = id => document.querySelector(id).getBoundingClientRect();
+              const bar = bounds('footer');
+              const queue = bounds('aside');
+              const buttons = [...document.querySelectorAll('footer button, #hideQueue')];
+              return {
+                fit: document.body.scrollWidth <= innerWidth + 1 &&
+                     document.body.scrollHeight <= innerHeight + 1 &&
+                     Math.abs(bar.top - queue.bottom) < 1 && queue.left >= -1 && queue.height > 0,
+                reachable: buttons.every(b => {
+                  const rect = b.getBoundingClientRect();
+                  const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+                  return rect.width >= 23 && rect.top >= 0 && rect.bottom <= innerHeight + 1 &&
+                         rect.left >= 0 && rect.right <= innerWidth + 1 && b.contains(hit);
+                }),
+                scrolling: document.querySelector('#songs').scrollWidth <= document.querySelector('#songs').clientWidth + 1
+              };
+            }""")
+            self.assertTrue(all(result.values()), (width, height, result))
+        frame.locator('#hideQueue').click()
+        expect(frame.locator('#queue')).to_be_hidden()
+
+    def test_playlist_controls(self):
+        for url, width, height in ((self.base, 1280, 800), ((self.root / 'index.html').as_uri(), 393, 852)):
+            self.page.set_viewport_size(dict(width=width, height=height))
+            self.page.goto(url)
+            win = self.launch('radio')
+            frame = win.locator('iframe').element_handle().content_frame()
+            frame.locator('#showQueue').tap()
+            expect(frame.locator('#queue')).to_be_visible()
+            frame.locator('#songs button').nth(1).tap()
+            frame.wait_for_function("radio.player.currentTime > .15 && !radio.player.paused")
+            expect(frame.locator('#playlist')).to_have_value('1')
+            if width < 560:
+                expect(frame.locator('#queue')).to_be_hidden()
+            else:
+                frame.locator('#hideQueue').click()
+            frame.locator('#toggle').tap()
+            frame.wait_for_function('radio.player.paused')
+            frame.locator('#seek').fill('15')
+            frame.wait_for_function('radio.player.currentTime >= 14.8')
+            frame.locator('#restart').tap()
+            frame.wait_for_function('!radio.player.paused && radio.player.currentTime < 3')
+            frame.locator('#forward').tap()
+            frame.wait_for_function("radio.player.currentTime > .1 && playlist.value === '2'")
+            frame.locator('#prev').tap()
+            frame.wait_for_function("radio.player.currentTime > .1 && playlist.value === '1'")
+            frame.evaluate("() => { for (let i=0;i<4;i++) document.getElementById('forward').click(); }")
+            frame.wait_for_function("radio.player.currentTime > .1 && playlist.value === '0'")
+            frame.locator('#stop').tap()
+            frame.wait_for_function("radio.player.paused && radio.player.currentTime < .1")
+            expect(frame.locator('#message')).to_have_count(0)
+            win.locator('#close').tap()
+
+    def test_music_sync(self):
+        # Real browser file handles. Only substitute the native folder picker.
+        self.page.goto(self.base + 'tools/update-radio.html')
+        source = self.root / 'app/radio/radio-file/Lemon-Tree.mp3'
+        self.page.evaluate("""async data => {
+            window.dir = await navigator.storage.getDirectory();
+            window.showDirectoryPicker = async () => dir;
+            window.writeFile = async (name, bytes) => {
+                const writer = await (await dir.getFileHandle(name, {create:true})).createWritable();
+                await writer.write(bytes);
+                await writer.close();
+            };
+            window.readTracks = async () => JSON.parse((await (await (await dir.getFileHandle('tracks.js'))
+                .getFile()).text()).slice('window.radioTracks = '.length).trim().slice(0, -1));
+            window.mp3 = Uint8Array.from(atob(data), c => c.charCodeAt(0));
+            await writeFile('tracks.js', 'window.radioTracks = [];');
+            await writeFile('Bài #10.MP3', mp3);
+            await writeFile('Bài #2.mp3', mp3);
+        }""", b64encode(source.read_bytes()[:128000]).decode())
+        self.assertIn('Added 2', self.synchronize())
+        before = self.page.evaluate('readTracks()')
+        self.assertEqual([t['file'] for t in before], ['Bài #2.mp3', 'Bài #10.MP3'])
+        self.assertIn('Added 0', self.synchronize())
+        self.page.evaluate("""async () => {
+            await dir.removeEntry('Bài #2.mp3');
+            await writeFile('Bài #10.MP3', mp3.slice(0,-1000));
+            await writeFile('01 space.mp3', mp3);
+        }""")
+        message = self.synchronize()
+        for outcome in ['Replaced 1', 'Removed 1', 'Added 1']:
+            self.assertIn(outcome, message)
+        after = self.page.evaluate('readTracks()')
+        self.assertEqual(after[0]['file'], before[1]['file'])
+        self.assertNotEqual(after[0]['version'], before[1]['version'])
+        self.assertEqual(self.page.evaluate("""async () => {
+            const names = [];
+            for await (const key of (await dir.getDirectoryHandle('offline')).keys()) names.push(key);
+            return names.sort();
+        }"""), ['01 space.js', 'Bài #10.js'])
+        self.page.evaluate("writeFile('broken.mp3', 'invalid')")
+        self.assertIn('Cannot read', self.synchronize())
+        self.assertEqual(self.page.evaluate('readTracks()'), after)
+        self.page.evaluate("""async () => {
+            for (const name of ['Bài #10.MP3', '01 space.mp3', 'broken.mp3']) await dir.removeEntry(name);
+        }""")
+        self.page.once('dialog', lambda dialog: dialog.accept())
+        self.assertIn('Removed 2', self.synchronize())
+        self.assertEqual(self.page.evaluate('readTracks()'), [])
+
+    def test_album_clip(self):
+        self.album_folder()
+        # Record a temporary WebM so the test needs no checked-in video or external services.
+        data = self.page.evaluate("""async () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = 160;
+            canvas.height = 90;
+            const ctx = canvas.getContext('2d');
+            const stream = canvas.captureStream(20);
+            const recorder = new MediaRecorder(stream, {mimeType:'video/webm;codecs=vp8'});
+            const chunks = [];
+            recorder.ondataavailable = e => chunks.push(e.data);
+            recorder.start();
+            for (let i=0;i<15;i++) {
+                ctx.fillStyle = i%2 ? 'blue' : 'green';
+                ctx.fillRect(0,0,160,90);
+                await new Promise(r => setTimeout(r,50));
+            }
+            await new Promise(r => {recorder.onstop = r; recorder.stop();});
+            stream.getTracks().forEach(t=>t.stop());
+            const blob = new Blob(chunks, {type:'video/webm'});
+            await put(dir, 'Clip #1.webm', blob);
+            return Array.from(new Uint8Array(await blob.arrayBuffer()));
+        }""")
+        self.assertIn('Added 1', self.synchronize())
+        rows = self.page.evaluate('catalog()')
+        self.assertEqual((rows[1]['width'], rows[1]['height']), (160, 90))
+        self.assertIn('No changes', self.synchronize())
+        self.page.route('**/3d/photos.js', lambda r: r.fulfill(content_type='application/javascript',
+                         body='window.albumPhotos = ' + json.dumps(rows) + ';'))
+        fetched = []
+        def video(route):
+            fetched.append(route.request.url)
+            route.fulfill(content_type='video/webm', body=bytes(data))
+        self.page.route('**/3d/first.jpg', lambda r: r.fulfill(path=self.root / 'assets/img/young-me.jpg'))
+        self.page.route('**/*.webm', video)
+        self.page.goto(self.base)
+        album = self.launch('art3d')
+        album.locator('[data-clip]').tap()
+        expect(self.page.locator('.play-clip')).to_be_visible()
+        self.assertFalse(fetched)
+        self.page.locator('.play-clip').tap()
+        self.page.wait_for_function("document.querySelector('.image-area video').currentTime > 0")
+        self.assertIn('Clip%20%231.webm', fetched[0])
+        self.page.locator('#previous').tap()
+        expect(self.page.locator('.image-area video')).to_have_count(0)
+        expect(self.page.locator('#main-display-img')).to_be_visible()
+
     def test_add_photos(self):
         self.album_folder()
         self.page.evaluate("""async () => {
@@ -1658,7 +1893,7 @@ class Desktop(unittest.TestCase):
         self.assertIn('Cancelled', self.synchronize())
         self.assertEqual(len(self.page.evaluate('catalog()')), 1)
         self.page.once('dialog', lambda dialog: dialog.accept())
-        self.assertIn('Sync complete. Photos in album · 0', self.synchronize())
+        self.assertIn('Sync complete. Items in album · 0', self.synchronize())
         self.assertEqual(self.page.evaluate('catalog()'), [])
         self.assertEqual(self.page.evaluate('thumbNames()'), ['personal.webp'])
         self.page.evaluate("put(dir, 'back.jpg', small)")
@@ -2268,7 +2503,7 @@ if __name__ == '__main__':
         if len(sys.argv) != 3 or sys.argv[2] not in ('chromium', 'firefox', 'webkit'):
             raise SystemExit('Usage: python tests/test_desktop.py --layout chromium|firefox|webkit')
         Desktop.layout_engine = sys.argv[2]
-        sys.argv[1:] = ['Desktop.test_classic_touch_controls', 'Desktop.test_responsive_windows']
+        sys.argv[1:] = ['Desktop.test_classic_touch_controls', 'Desktop.test_responsive_windows', 'Desktop.test_playlist_layout']
     elif sys.argv[1:] == ['--firefox-touch']:
         Desktop.layout_engine = 'firefox'
         sys.argv[1:] = ['Desktop.test_file_touch_language']

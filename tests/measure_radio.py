@@ -1,5 +1,6 @@
 """Compare Play to the media event and to the first Web Audio peak, in milliseconds."""
 import argparse
+import json
 import os
 from measure_windows import BenchmarkServer, TimedServer, Thread, partial, sync_playwright, ROOT
 
@@ -51,7 +52,6 @@ if __name__ == '__main__':
         browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH') or None)
         url = 'http://127.0.0.1:%d/app/radio/index.html' % server.server_port
         for speed, latency in [(10, 80), (1, 150)]:
-            import json
             src = (ROOT / 'app/radio/radio-file/tracks.js').read_text(encoding='utf-8')
             for index in range(len(json.loads(src.split('=', 1)[1].strip().removesuffix(';')))):
                 measure(browser, url, index, args.delay, speed, latency)
