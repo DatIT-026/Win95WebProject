@@ -15,6 +15,7 @@ window.addEventListener('load', () => {
   function playbackError(error) {
     if (error?.name === 'AbortError') return;
     audio.pause();
+    clearBusy();
     reset();
     const message = document.createElement('span');
     message.id = 'message';
@@ -81,9 +82,15 @@ window.addEventListener('load', () => {
   audio.addEventListener('waiting', buffering);
   audio.addEventListener('playing', clearBusy);
   audio.addEventListener('pause', clearBusy);
+  function primeTrack() {
+    if (location.protocol !== 'file:' && !document.hidden && !navigator.connection?.saveData &&
+        audio.paused && !audio.error && !audio.readyState) audio.preload = 'metadata';
+  }
+  // Do not fetch a track for frames closed immediately after opening.
+  const warmup = setTimeout(primeTrack, 100);
   playlist.addEventListener('change', () => {
-    // Start fetching only after a deliberate selection on a network connection.
-    if (location.protocol !== 'file:' && !navigator.connection?.saveData) audio.preload = 'metadata';
+    clearTimeout(warmup);
+    primeTrack();
     clearBusy();
     prepare();
   });
@@ -133,6 +140,7 @@ window.addEventListener('load', () => {
   });
   window.addEventListener('pagehide', (event) => {
     if (event.persisted) return;
+    clearTimeout(warmup);
     pending?.remove();
     pending = null;
     stopDirect();

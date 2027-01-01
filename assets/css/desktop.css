@@ -581,7 +581,7 @@ iframe {
   margin-right: 4px;
   vertical-align: baseline;
 }
-@container (max-width:420px) {
+@container (max-width:359px) {
   .profile {
     padding: 7px;
   }
@@ -677,7 +677,15 @@ iframe {
 }
 
 /* content area with frame */
+.quick-photo {
+  position: absolute;
+  width: 90%;
+  height: 90%;
+  object-fit: contain;
+  pointer-events: none;
+}
 .image-area {
+  position: relative;
   touch-action: pan-y pinch-zoom;
   container-type: size;
   min-height: 0;
@@ -1149,4 +1157,15 @@ fos-window::part(top) {
   z-index: 9999;
   pointer-events: none;
   background: url('../img/bg.png') repeat;
+}
+
+.frame-loading {
+  position: absolute;
+  inset: 40% auto auto 50%;
+  transform: translateX(-50%);
+  padding: 6px 10px;
+  background: silver;
+  color: black;
+  pointer-events: none;
+  z-index: 1;
 }

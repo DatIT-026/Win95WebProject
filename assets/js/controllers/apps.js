@@ -28,6 +28,17 @@ const DesktopApps = (() => {
           frame.contentDocument?.addEventListener('pointerdown', () => win.bringFront(), true);
         });
       }
+      const status = document.createElement('span');
+      status.className = 'frame-loading';
+      status.setAttribute('role', 'status');
+      status.textContent = 'Opening ' + win.caption + '…';
+      const timer = setTimeout(() => {
+        if (frame.parentNode === win) win.append(status);
+      }, 140);
+      frame.addEventListener('load', () => {
+        clearTimeout(timer);
+        status.remove();
+      }, { once: true });
       win.append(frame);
     });
     win.addEventListener('fos-close', () => win.replaceChildren());
@@ -223,8 +234,8 @@ const DesktopApps = (() => {
 
   // Only cache same-site UI files. No hidden windows, music or game sessions.
   function prepareWindows(desktop) {
-    if (!/^https?:$/.test(location.protocol) ||
-        !document.createElement('link').relList.supports('prefetch')) return;
+    if (!/^https?:$/.test(location.protocol)) return;
+    const hints = document.createElement('link').relList.supports('prefetch');
     const images = selector => [...desktop.querySelectorAll(selector)].map(img => img.src);
     const files = new Map([
       ['thispc', ['AV.htm', 'styles.css', 'script.js'].map(p => 'app/loadingAV/' + p)],
@@ -249,6 +260,11 @@ const DesktopApps = (() => {
         link.rel = 'prefetch';
         link.href = path;
         if (new URL(link.href).origin !== location.origin) continue;
+        // WebKit may ignore prefetch. Use the same HTTP cache without mounting an iframe.
+        if (!hints) {
+          fetch(link.href, { priority: 'low' }).catch(() => {});
+          continue;
+        }
         link.onload = link.onerror = () => link.remove();
         document.head.append(link);
       }
@@ -263,12 +279,23 @@ const DesktopApps = (() => {
       clearTimeout(timer);
       if (files.has(name)) timer = setTimeout(() => prepare(name), 100);
     }
+    // Start the selected shell on finger contact, before the tap opens it.
+    desktop.addEventListener('pointerdown', event => {
+      if (!event.isPrimary || event.pointerType === 'mouse') return;
+      const name = event.target.closest('fos-icon, fos-menu-item')?.getAttribute('href');
+      if (name === 'browser' || name === 'thispc') prepare(name);
+    }, { passive: true });
     // A stationary cursor over the first icon can fire pointerover during navigation.
     desktop.addEventListener('pointermove', anticipate, { passive: true });
     // Let startup settle before using idle time. Opened apps already own their requests.
     window.addEventListener('load', () => {
       setTimeout(() => {
-        const warm = () => files.forEach((_, name) => prepare(name));
+        const warm = () => {
+          // Give the small frame documents priority over larger app assets.
+          prepare('browser');
+          prepare('thispc');
+          files.forEach((_, name) => prepare(name));
+        };
         if (window.requestIdleCallback) requestIdleCallback(warm);
         else warm();
       }, 2500);
