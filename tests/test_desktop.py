@@ -917,7 +917,7 @@ class Desktop(unittest.TestCase):
         play = ui.locator('#btnPlay')
         expect(play).to_have_text('Play')
         # Opening Radio may prime only the selected track. Never autoplay.
-        self.assertFalse([u for u in self.requests if u.endswith('.mp3') and not u.endswith('/Lemon-Tree.mp3')])
+        self.assertFalse([u for u in self.requests if urlsplit(u).path.lower().endswith('.mp3') and not urlsplit(u).path.endswith('/Lemon-Tree.mp3')])
         self.assertTrue(ui.locator('#btnPlay').evaluate('() => radio.player.paused'))
         play.click()
         expect(play).to_be_hidden(timeout=7000)
@@ -1813,7 +1813,7 @@ class Desktop(unittest.TestCase):
         expect(self.page.locator('#main-display-img')).to_have_attribute('alt', '3.jpg')
 
     def test_missing_track_recovers(self):
-        self.page.route('**/Lemon-Tree.mp3', lambda route: route.abort())
+        self.page.route('**/Lemon-Tree.mp3*', lambda route: route.abort())
         ui = self.launch('radio').frame_locator('iframe')
         ui.locator('#btnPlay').click()
         expect(ui.locator('#message')).to_contain_text('another track')

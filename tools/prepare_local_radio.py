@@ -6,7 +6,7 @@ from pathlib import Path
 def prepare(folder):
     output = folder / 'offline'
     output.mkdir(exist_ok=True)
-    for track in sorted(folder.glob('*.mp3')):
+    for track in sorted(p for p in folder.iterdir() if p.is_file() and p.suffix.lower() == '.mp3'):
         target = output / (track.stem + '.js')
         target.write_bytes(wrap_audio(track.read_bytes()))
 

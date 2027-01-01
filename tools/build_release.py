@@ -30,7 +30,7 @@ app/loadingAV/AV.htm app/loadingAV/styles.css app/loadingAV/script.js
 app/radio/index.html app/radio/manifest.json app/radio/favicon.png app/radio/css/main.css
 app/radio/js/Animation01.js app/radio/js/Animation02.js app/radio/js/Animation03.js
 app/radio/js/Animation05.js app/radio/js/Animation06.js app/radio/js/Animation07.js
-app/radio/js/Radio.js app/radio/js/main.js app/radio/js/playback.js
+app/radio/radio-file/tracks.js app/radio/js/Radio.js app/radio/js/main.js app/radio/js/playback.js
 3d/photos.js
 """.split()
 
@@ -50,11 +50,11 @@ def media():
                 raise ValueError(f'Invalid album filename {name!r}')
             yield folder + name
 
-    playlist = (ROOT / 'app/radio/js/Radio.js').read_text(encoding='utf-8')
-    tracks = re.findall(r"""radio-file/([^'"\\/]+\.mp3)['"]""", playlist)
-    if not tracks:
-        raise ValueError('No track found in the Radio playlist')
-    for name in tracks:
+    playlist = (ROOT / 'app/radio/radio-file/tracks.js').read_text(encoding='utf-8')
+    for track in json.loads(playlist.split('=', 1)[1].strip().removesuffix(';')):
+        name = track['file']
+        if not re.fullmatch(r'[^/\\:]+\.mp3', name, re.I):
+            raise ValueError(f'Invalid track filename {name!r}')
         yield 'app/radio/radio-file/' + name
 
 
@@ -83,7 +83,7 @@ def build(folder):
                     for notice in NOTICES:
                         data += b'\n<!--\n' + (ROOT / notice).read_bytes() + b'\n-->\n'
                 write_entry(archive, path, data)
-                if path.endswith('.mp3'):
+                if path.lower().endswith('.mp3'):
                     wrapper = 'app/radio/radio-file/offline/' + source.stem + '.js'
                     write_entry(archive, wrapper, wrap_audio(data))
         with ZipFile(temp) as archive:

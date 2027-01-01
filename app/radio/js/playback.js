@@ -1,6 +1,12 @@
+if (!window.radioTracks?.length) {
+  window.onload = null;
+  document.body.textContent = window.radioTracks ? 'No tracks in this playlist.' : 'Playlist unavailable. Reopen Radio to retry.';
+}
+
 // Compatibility for file URLs and for browsers without a working AudioContext.
 // The original Radio code owns the playlist, effect selection and canvas.
 window.addEventListener('load', () => {
+  if (!radio) return;
   const audio = radio.player;
   const playlist = document.getElementById('playlist');
   const button = document.getElementById('btnPlay');
@@ -51,7 +57,7 @@ window.addEventListener('load', () => {
     pending?.remove();
     const script = document.createElement('script');
     const file = radio.playlist[playlist.selectedIndex].src.split('/').pop();
-    script.src = 'radio-file/offline/' + file.replace(/\.mp3$/, '.js');
+    script.src = 'radio-file/offline/' + file.replace(/\.mp3$/i, '.js');
     pending = script;
     button.disabled = true;
     script.onload = script.onerror = () => {

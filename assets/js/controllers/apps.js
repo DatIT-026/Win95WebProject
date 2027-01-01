@@ -241,7 +241,7 @@ const DesktopApps = (() => {
       ['thispc', ['AV.htm', 'styles.css', 'script.js'].map(p => 'app/loadingAV/' + p)],
       ['browser', ['index.html', 'css/style.css', 'models/navigation.js', 'views/browser.js',
         'controllers/browser.js', 'img/google-logo.jpg'].map(p => 'app/browser/' + p)],
-      ['radio', ['index.html', 'css/main.css', 'js/Radio.js', 'js/main.js', 'js/playback.js',
+      ['radio', ['index.html', 'css/main.css', 'radio-file/tracks.js', 'js/Radio.js', 'js/main.js', 'js/playback.js',
         ...['01', '02', '03', '05', '06', '07'].map(n => 'js/Animation' + n + '.js')
       ].map(p => 'app/radio/' + p)],
       ['art3d', [...albumScripts, catalogPath]],

@@ -21,7 +21,9 @@ def check_files(folder):
         assert rel.suffix.lower() in allowed and not any(x.startswith('.') for x in rel.parts), rel
         if 'offline' in rel.parts:
             data = (folder / rel).read_bytes().split(b'base64,', 1)[1].split(b"'", 1)[0]
-            assert b64decode(data, validate=True) == (ROOT / rel.parent.parent / (rel.stem + '.mp3')).read_bytes()
+            assert b64decode(data, validate=True) == next(
+                p for p in (ROOT / rel.parent.parent).iterdir()
+                if p.stem == rel.stem and p.suffix.lower() == '.mp3').read_bytes()
         elif rel.name == 'index.html' and len(rel.parts) == 1:
             data = (folder / rel).read_bytes()
             assert data.startswith((ROOT / rel).read_bytes())
@@ -80,7 +82,11 @@ def check_desktop(folder):
             elif app == 'radio':
                 player = win.frame_locator('iframe')
                 frame = win.locator('iframe').element_handle().content_frame()
-                for i in range(5):
+                source = (folder / 'app/radio/radio-file/tracks.js').read_text(encoding='utf-8')
+                tracks = json.loads(source.split('=', 1)[1].strip().removesuffix(';'))
+                if not tracks:
+                    expect(player.locator('body')).to_contain_text('No tracks')
+                for i in range(len(tracks)):
                     player.locator('#playlist').select_option(str(i))
                     player.locator('#btnPlay').tap()
                     frame.wait_for_function("""() => radio.player.currentTime > .1 &&
