@@ -499,7 +499,7 @@ class Desktop(unittest.TestCase):
             frame.wait_for_function("""start => {
                 const rect = canvas.getBoundingClientRect();
                 const matrix = c.getTransform();
-                return !radio.player.paused && radio.player.currentTime > start &&
+                return rect.width === innerWidth && !radio.player.paused && radio.player.currentTime > start &&
                     Math.abs(canvas.width - rect.width) <= 1 && Math.abs(canvas.height - rect.height) <= 1 &&
                     matrix.a === matrix.d && Math.abs(animation.sliceWidth * radio.bufferLength * matrix.a - rect.width) <= 1;
             }""", arg=before)
@@ -513,6 +513,7 @@ class Desktop(unittest.TestCase):
         self.page.evaluate("""() => {
             animation = new Animation07();
             changeCanvas('webgl');
+            document.querySelector('#showQueue').click();
         }""")
         for width, height in [(640, 450), (1917, 836), (393, 710), (710, 320), (3840, 2160)]:
             self.page.set_viewport_size(dict(width=width, height=height))
@@ -521,7 +522,7 @@ class Desktop(unittest.TestCase):
                 const {program, uniformLocations} = animation.programInfo;
                 const [x, y] = gl.getUniform(program, uniformLocations.resolution);
                 const [, , vw, vh] = gl.getParameter(gl.VIEWPORT);
-                return x === vw && y === vh && vw === gl.drawingBufferWidth && vh === gl.drawingBufferHeight &&
+                return rect.width === innerWidth && x === vw && y === vh && vw === gl.drawingBufferWidth && vh === gl.drawingBufferHeight &&
                     Math.abs(vw / rect.width - vh / rect.height) <= 1 / Math.min(rect.width, rect.height) &&
                     canvas.width <= 2560 && canvas.height <= 1440 &&
                     Math.abs(canvas.width / rect.width - canvas.height / rect.height) <= 1 / Math.min(rect.width, rect.height) &&
@@ -1717,6 +1718,7 @@ class Desktop(unittest.TestCase):
               const queue = bounds('aside');
               const buttons = [...document.querySelectorAll('footer button, #hideQueue')];
               return {
+                singlePicker: bounds('#playlist').width === 0 && bounds('#stage').width === innerWidth,
                 fit: document.body.scrollWidth <= innerWidth + 1 &&
                      document.body.scrollHeight <= innerHeight + 1 &&
                      Math.abs(bar.top - queue.bottom) < 1 && queue.left >= -1 && queue.height > 0,
@@ -1732,6 +1734,7 @@ class Desktop(unittest.TestCase):
             self.assertTrue(all(result.values()), (width, height, result))
         frame.locator('#hideQueue').click()
         expect(frame.locator('#queue')).to_be_hidden()
+        expect(frame.locator('#playlist')).to_be_visible()
 
     def test_playlist_keyboard_and_size(self):
         win = self.launch('radio')
@@ -1756,7 +1759,7 @@ class Desktop(unittest.TestCase):
         self.assertTrue(frame.evaluate("""() => {
             const list = document.querySelector('#queue').getBoundingClientRect();
             const area = document.querySelector('#stage').getBoundingClientRect();
-            return list.left >= area.right && list.height < area.height &&
+            return area.width === innerWidth && list.right <= area.right && list.height < area.height &&
                    songs.scrollHeight <= songs.clientHeight + 1;
         }"""))
 

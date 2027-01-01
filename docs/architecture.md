@@ -49,7 +49,7 @@ The [music catalog](../app/radio/radio-file/tracks.js) supplies names, file path
 
 The [playback adapter](../app/radio/js/playback.js) prepares the selected track. On local file origins a generated classic script supplies an audio data URL to Web Audio. If that copy or Web Audio is unavailable, the MP3 can still play through a separate media element without the effect. The normal web path uses the MP3 directly.
 
-From 560 CSS pixels, the playlist sits on the right. It grows with the number of tracks until the list needs to scroll. Narrower windows use an overlay and dismiss it on selection. Software WebGL renderers that would stall during shader compilation use the five original 2D effects.
+Playlist floats over the visualization and replaces the track selector while open. The drawing surface keeps its full width. From 560 CSS pixels, the list sits on the right. It grows with the number of tracks until the list needs to scroll. Narrower windows use an overlay and dismiss it on selection. Software WebGL renderers that would stall during shader compilation use the five original 2D effects.
 
 The six original animation files are unchanged. A CSS grid reserves space for the toolbar. The [renderer](../app/radio/js/main.js) observes the remaining area and updates the waveform sample spacing, center, WebGL viewport and shader resolution. A single scale factor preserves the aspect ratio. The 2D drawing buffer is capped at 2560 × 1440 and the rain shader at 1280 × 720. Resizing leaves the audio source and animation loop running.
 

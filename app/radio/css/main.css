@@ -102,8 +102,9 @@ header::before {
 @media (hover: hover) {
   #songs button:not([aria-current]):hover { background: #e3e3e3; }
 }
+.expanded #playlist { display: none; }
 @media (min-width: 560px) {
-  .expanded #stage { margin-right: calc(var(--list-width) + 4px); }
+  .expanded #pause { padding-right: calc(var(--list-width) + 4px); }
 }
 @media (pointer: coarse) {
   body { --control: 42px; --button: 46px; --row: 44px; }
