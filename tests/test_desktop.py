@@ -916,7 +916,9 @@ class Desktop(unittest.TestCase):
         ui = win.frame_locator('iframe')
         play = ui.locator('#btnPlay')
         expect(play).to_have_text('Play')
-        self.assertFalse([url for url in self.requests if url.endswith('.mp3')])
+        # Opening Radio may prime only the selected track. Never autoplay.
+        self.assertFalse([u for u in self.requests if u.endswith('.mp3') and not u.endswith('/Lemon-Tree.mp3')])
+        self.assertTrue(ui.locator('#btnPlay').evaluate('() => radio.player.paused'))
         play.click()
         expect(play).to_be_hidden(timeout=7000)
         frame = win.locator('iframe').element_handle().content_frame()
@@ -1340,6 +1342,37 @@ class Desktop(unittest.TestCase):
         self.assertEqual(self.page.url, before)
         expect(self.win('art3d')).to_be_visible()
 
+    def test_profile_and_album_inputs(self):
+        self.page.set_viewport_size(dict(width=393, height=852))
+        profile = self.launch('aboutme')
+        for width in [280, 320, 360, 375, 393, 430, 768, 1366]:
+            self.page.set_viewport_size(dict(width=width, height=852))
+            self.assertTrue(profile.locator('.identity li').evaluate_all("""rows => rows.every(row => {
+                const icon = row.querySelector('img').getBoundingClientRect();
+                const text = row.querySelector('span').getBoundingClientRect();
+                const box = row.closest('fieldset').getBoundingClientRect();
+                return icon.left >= box.left && icon.right <= text.left && text.right <= box.right + 1
+                    && row.scrollWidth <= row.clientWidth + 1;
+            })"""), width)
+        profile.locator('#close').click()
+        album = self.launch('art3d')
+        expect(album.locator('#art3dicons button').first).to_be_visible()
+        for width, action in [(1366,'click'), (393,'tap'), (768,'tap')]:
+            self.page.set_viewport_size(dict(width=width, height=852))
+            for n, target, result in [(0,'photo-properties','album-info'),(1,'find-photos','photo-query'),
+                                     (2,'list-mode','art3dicons button span'),(2,'thumb-mode','art3dicons'),
+                                     (3,'album-help','album-info')]:
+                getattr(album.locator('summary').nth(n), action)()
+                getattr(album.locator('#'+target), action)()
+                expect(album.locator('#'+result).first).to_be_visible()
+                expect(album.locator('details[open]')).to_have_count(0)
+                if result == 'album-info':
+                    getattr(album.locator('#dismiss-help'), action)()
+                elif result == 'photo-query':
+                    album.locator('#photo-query').press('Escape')
+                elif target == 'thumb-mode':
+                    expect(album.locator('#art3dicons button span').first).to_be_hidden()
+
     def test_album_menu(self):
         album = self.launch('art3d')
         photos = album.locator('#art3dicons button')
@@ -1577,7 +1610,8 @@ class Desktop(unittest.TestCase):
         self.assertEqual([p['file'] for p in after], ['first.jpg', 'Hội An #10.JPG', 'new.jpg'])
         self.assertNotEqual(before[0]['thumb'], after[0]['thumb'])
         self.assertEqual(before[2], after[1])
-        self.assertEqual(self.page.evaluate('thumbNames()'), sorted([p['thumb'] for p in after] + ['personal.webp']))
+        managed = [row[key] for row in after for key in ('thumb','preview','compact') if row.get(key)]
+        self.assertEqual(self.page.evaluate('thumbNames()'), sorted(managed + ['personal.webp']))
         self.page.evaluate("""async () => {
             const rows = await catalog();
             await thumbs.removeEntry(rows[0].thumb);
@@ -1747,6 +1781,10 @@ class Desktop(unittest.TestCase):
         row = self.page.evaluate('catalog()')[1]
         self.assertEqual([row['width'], row['height']], [2048, 1200])
         self.assertTrue(row['preview'].startswith('view-'))
+        self.assertTrue(row['compact'].startswith('compact-'))
+        self.page.evaluate('p => thumbs.removeEntry(p)', row['compact'])
+        self.assertIn('Repaired', self.synchronize())
+        self.assertIn(row['compact'], self.page.evaluate('thumbNames()'))
         self.assertIn('No changes', self.synchronize())
         self.page.evaluate('p => thumbs.removeEntry(p)', row['preview'])
         self.assertIn('Repaired 1', self.synchronize())

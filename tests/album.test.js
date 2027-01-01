@@ -57,3 +57,13 @@ test('display copies never replace originals or accept an arbitrary path', () =>
     assert.equal(model.dimensions(0), undefined);
   }
 });
+
+test('compact photo paths are constrained and fall back to the normal viewer', () => {
+  const model = new AlbumModel();
+  const name = 'compact-' + '1'.repeat(24) + '-' + 'b'.repeat(16) + '.webp';
+  for (const compact of [name, undefined, null, '../' + name]) {
+    model.load([{ file: 'a.jpg', thumb: 'a.webp', compact }]);
+    assert.equal(model.compact(0), compact === name ? '3d/thumbs/' + name : '3d/a.jpg');
+    assert.equal(model.original(0), '3d/a.jpg');
+  }
+});

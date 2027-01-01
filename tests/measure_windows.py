@@ -65,13 +65,14 @@ PHOTO = """async index => {
   const start = performance.now();
   document.querySelector(index ? '#next' : '#art3dicons button').click();
   const img = document.querySelector('#main-display-img');
+  while (!img.hasAttribute('src')) await new Promise(requestAnimationFrame);
   await img.decode();
   await new Promise(r => requestAnimationFrame(r));
   return [img.alt, Math.round(performance.now() - start)];
 }"""
 
 
-def measure(browser, url, mobile, idle, photos, tablet=False):
+def measure(browser, url, mobile, idle, photos, tablet=False, weak=False):
     viewport = dict(width=393, height=852) if mobile else dict(width=1366, height=768)
     if tablet:
         viewport = dict(width=768, height=1024)
@@ -83,8 +84,8 @@ def measure(browser, url, mobile, idle, photos, tablet=False):
     page.on('response', lambda r: errors.append(r.url) if r.status >= 400 else None)
     cdp = page.context.new_cdp_session(page)
     cdp.send('Network.enable')
-    cdp.send('Network.emulateNetworkConditions', dict(offline=False, latency=80,
-             downloadThroughput=1250000, uploadThroughput=250000))
+    cdp.send('Network.emulateNetworkConditions', dict(offline=False, latency=150 if weak else 80,
+             downloadThroughput=125000 if weak else 1250000, uploadThroughput=250000))
     pending = set()
     page.on('request', lambda request: pending.add(request.url))
     page.on('requestfinished', lambda request: pending.discard(request.url))
@@ -121,7 +122,8 @@ def main():
     parser.add_argument('--idle', type=int, default=0, help='Milliseconds after startup before opening apps')
     parser.add_argument('--photos', action='store_true', help='Open every photo once on the first mobile run')
     parser.add_argument('--tablet', action='store_true', help='Run only the 768 × 1024 touch profile')
-    parser.add_argument('--strict', action='store_true', help='Fail if any operation takes over one second')
+    parser.add_argument('--weak', action='store_true', help='Use 1 Mbps download and 150 ms latency')
+    parser.add_argument('--strict', action='store_true', help='Fail above 500 ms or a mean above 300 ms per operation')
     args = parser.parse_args()
     if args.runs < 1 or args.idle < 0:
         parser.error('Use a positive run count and a nonnegative idle delay.')
@@ -131,20 +133,21 @@ def main():
         Thread(target=server.serve_forever, daemon=True).start()
         url = 'http://127.0.0.1:%d/Win95WebProject/' % server.server_port
         browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH') or None)
-        print('Chromium', browser.version, '· 10 Mbps · 80 ms latency · idle', args.idle, 'ms')
+        print('Chromium', browser.version, '1 Mbps, 150 ms' if args.weak else '10 Mbps, 80 ms', 'idle', args.idle, 'ms')
         for mobile in ((True,) if args.tablet else (False, True)):
             print('Tablet' if args.tablet else 'Phone' if mobile else 'Desktop', flush=True)
             rows = []
             for n in range(args.runs):
-                row = measure(browser, url, mobile, args.idle, args.photos and mobile and n == 0, args.tablet)
+                row = measure(browser, url, mobile, args.idle, args.photos and mobile and n == 0, args.tablet, args.weak)
                 print(json.dumps(row), flush=True)
                 rows.append(row)
             for key in rows[0]:
                 values = [r[key] for r in rows if key in r]
                 worst = max(values)
-                too_slow |= worst > 1000
-                label = 'OVER LIMIT' if worst > 1000 else 'CHECK' if worst >= 500 else 'OK'
-                print(key, 'median', median(values), 'ms, max', worst, 'ms', label)
+                avg = sum(values) / len(values)
+                too_slow |= worst > 500 or avg > 300
+                label = 'OVER LIMIT' if worst > 500 else 'CHECK' if avg > 300 else 'OK'
+                print(key, 'mean', round(avg, 1), 'median', median(values), 'ms, max', worst, 'ms', label)
         browser.close()
         server.shutdown()
     if args.strict and too_slow:
