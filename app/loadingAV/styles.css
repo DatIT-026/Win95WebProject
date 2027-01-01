@@ -32,6 +32,8 @@ h1 {
   background: #00007b;
 }
 button {
+  -webkit-appearance: none;
+  appearance: none;
   font:
     13px 'Pixelated MS Sans Serif',
     Arial,

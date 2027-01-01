@@ -486,6 +486,34 @@ class Desktop(unittest.TestCase):
         expect(ui.locator('#browser-frame')).to_have_count(0)
         self.assertEqual(self.page.url, self.base)
 
+    def test_classic_touch_controls(self):
+        self.page.set_viewport_size({'width': 393, 'height': 852})
+        ui = self.launch('browser').frame_locator('iframe')
+        terms = ui.locator('#terms')
+        expect(terms).to_have_css('border-top-style', 'solid')
+        expect(terms).to_have_css('appearance', 'none')
+        controls = ui.locator('#search button, #start a.classic-btn')
+        expect(controls).to_have_count(3)
+        for width in [320, 375, 393, 430, 768]:
+            with self.subTest(width=width):
+                self.page.set_viewport_size({'width': width, 'height': 852})
+                styles = controls.evaluate_all("""els => els.map(el => {
+                    const s = getComputedStyle(el);
+                    return [s.appearance, s.color, s.backgroundColor, s.borderTopWidth,
+                            s.borderRadius, s.fontSize, s.lineHeight, el.offsetHeight];
+                })""")
+                self.assertEqual(styles[0][0], 'none')
+                self.assertEqual(styles, [styles[0]] * 3)
+                self.assertTrue(ui.locator('main').evaluate('el => el.scrollWidth <= el.clientWidth'))
+        terms.tap()
+        expect(terms).to_be_focused()
+        terms.fill('touch test')
+        with self.context.expect_page() as popup:
+            ui.locator('#search button').tap()
+        popup.value.wait_for_load_state()
+        self.assertEqual(popup.value.url, 'https://www.google.com/search?q=touch+test')
+        popup.value.close()
+
     def test_search(self):
         ui = self.launch('browser').frame_locator('iframe')
         ui.locator('#terms').fill('BA & #1')
@@ -2202,7 +2230,7 @@ if __name__ == '__main__':
         if len(sys.argv) != 3 or sys.argv[2] not in ('chromium', 'firefox', 'webkit'):
             raise SystemExit('Usage: python tests/test_desktop.py --layout chromium|firefox|webkit')
         Desktop.layout_engine = sys.argv[2]
-        sys.argv[1:] = ['Desktop.test_responsive_windows']
+        sys.argv[1:] = ['Desktop.test_classic_touch_controls', 'Desktop.test_responsive_windows']
     elif sys.argv[1:] == ['--firefox-touch']:
         Desktop.layout_engine = 'firefox'
         sys.argv[1:] = ['Desktop.test_file_touch_language']

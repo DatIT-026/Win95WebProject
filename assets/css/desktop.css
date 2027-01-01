@@ -24,6 +24,9 @@ body {
 button,
 .start-label,
 fos-window::part(buttons) {
+  -webkit-appearance: none;
+  appearance: none;
+  border-radius: 0;
   background: var(--surface);
   box-shadow: var(--raised);
   border: 0;

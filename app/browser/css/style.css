@@ -1,3 +1,12 @@
+/* Keep native semantics while drawing the classic controls consistently on iOS. */
+button,
+input[type='text'] {
+  -webkit-appearance: none;
+  appearance: none;
+  border-radius: 0;
+  color: black;
+}
+
 #browser-toolbar {
   flex: 0 0 auto;
   background: linear-gradient(to bottom, #dae4f5 0%, #bed0ea 100%);
@@ -21,6 +30,7 @@
 }
 
 .nav-btn {
+  padding: 0;
   background: transparent;
   border: 1px solid transparent;
   border-radius: 2px;
@@ -53,6 +63,7 @@
 
 #url-input {
   border: none;
+  background: transparent;
   outline: none;
   width: 100%;
   font-family: 'Segoe UI', Tahoma, sans-serif;
@@ -240,13 +251,27 @@ input {
     max-width: none;
   }
 }
+#terms,
+.box input:disabled {
+  background: white;
+  border: 1px solid #767676;
+  box-shadow: inset 1px 1px #ddd;
+  padding: 2px 3px;
+  font: 13.333px/15px Arial, sans-serif;
+}
+#terms {
+  width: 345px;
+}
 .classic-btn {
   display: inline-block;
+  vertical-align: middle;
+  color: black;
+  margin: 0;
   border: 1px solid #767676;
   border-radius: 2px;
   background: #efefef;
   font:
-    13.333px Arial,
+    13.333px/15px Arial,
     sans-serif;
   padding: 2px 6px;
 }
@@ -258,8 +283,6 @@ input {
   cursor: pointer;
 }
 .box input:disabled {
-  border-color: #767676;
-  background: white;
   opacity: 1;
 }
 @media (max-width: 600px) {
@@ -306,6 +329,13 @@ input {
   }
 }
 @media (any-pointer: coarse) {
+  #terms, #url-input {
+    font-size: 16px;
+    line-height: 20px;
+  }
+  .classic-btn {
+    padding-block: 6px;
+  }
   button, a {
     touch-action: manipulation;
   }
