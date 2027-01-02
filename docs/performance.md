@@ -1,5 +1,15 @@
 # Window, photo and audio performance
 
+## Version 1.8.2.5, second hotfix
+
+On Chromium 158, `tests/measure_controls.py` measured 36 toolbar and playlist interactions from pointer release through two animation frames. The test used 1 Mbps download, 150 ms latency and a 4× CPU slowdown. Mean response was 73.5 ms and the slowest response was 185 ms. The measurement excludes the time until audio becomes audible and the load time of third-party games.
+
+| Radio width (CSS px) | Samples | Mean (ms) | Max (ms) |
+| ---: | ---: | ---: | ---: |
+| 393 | 12 | 63.0 | 185 |
+| 768 | 12 | 80.6 | 133 |
+| 640 | 12 | 76.9 | 171 |
+
 ## Version 1.8.2.5
 
 The target is a mean of at most 300 ms for each action and every sample below 500 ms. The controls met both targets. The first visit and some uncached actions still exceeded the budget. These are local Chromium 159 measurements, with no production CDN or physical handset involved.

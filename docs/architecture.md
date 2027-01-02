@@ -29,7 +29,7 @@ The [desktop entry point](../index.html) and [Browser entry point](../app/browse
 
 ## Session and input rules
 
-- The work area ends above the taskbar. Size and position calculations operate on CSS pixels. Pointer capture follows the primary pointer until release, cancellation or loss of capture. A viewport change rechecks the bounds.
+- The work area ends above the taskbar. Size and position calculations operate on CSS pixels. Pointer capture follows the primary pointer until release, cancellation or loss of capture. During a drag a temporary translation moves the whole window. Release or cancellation commits the last valid position and clears the transform. A viewport change rechecks the bounds.
 - The album model keeps stable indices into the original catalog. A separate ordered list contains matches. Search, favorites, counters, arrow keys and slides use that same list. A missing selection is represented by `-1`.
 - After the initial inline previews, each thumbnail starts loading when it approaches the gallery viewport. A 160-pixel vertical margin allows nearby previews to arrive before scrolling. Without IntersectionObserver, native lazy loading takes over. A failed photo thumbnail falls back to its original. A missing poster never fetches a video.
 - A selection change invalidates pending clipboard feedback. Reading image dimensions also checks that the result belongs to the current request. Closing the viewer cancels the slide timer.
@@ -37,6 +37,10 @@ The [desktop entry point](../index.html) and [Browser entry point](../app/browse
 - When a loaded Catch Me If You Can window is visible, CSS puts the desktop mask behind the windows and repeats the tile on their own surfaces. Only the CMIYC title bar gets the tile in that window. This keeps the transparent texture off its game frame even when several windows overlap. Minimizing or closing CMIYC restores the usual single overlay. The game iframe, stacking order and input handlers remain unchanged.
 
 ## Embedded pages
+
+A still game can remain unchanged for many frames while another window moves over it. A stale composite can retain fragments of that window. The desktop isolates game and Browser content from window chrome. For a loaded game or external Browser preview it watches geometry changes on windows higher in the stack. A stack change also refreshes the monitored surfaces.
+
+The workaround alternates two near-neutral brightness filters on the content wrapper, at most once per animation frame. They request a new composite while rounding to the same 8-bit color values. The next idle frame removes the filter and stops scheduling work. No iframe is resized or reloaded for this purpose. The observer watches window attributes only, so drawing a new frame in a game cannot trigger the workaround.
 
 Browser records up to 100 explicit requests. Internal navigation in an external frame is outside its history. The preview reports a requested address and keeps an external link available. A frame load event alone cannot establish that a website rendered.
 
@@ -50,7 +54,9 @@ The [music catalog](../app/radio/radio-file/tracks.js) supplies names, file path
 
 The [playback adapter](../app/radio/js/playback.js) prepares the selected track. On local file origins a generated classic script supplies an audio data URL to Web Audio. If that copy or Web Audio is unavailable, the MP3 can still play through a separate media element without the effect. The normal web path uses the MP3 directly.
 
-Playlist floats over the visualization and replaces the track selector while open. The drawing surface keeps its full width. From 560 CSS pixels, the list sits on the right. It grows with the number of tracks until the list needs to scroll. Narrower windows use an overlay and dismiss it on selection. Software WebGL renderers that would stall during shader compilation use the five original 2D effects.
+The transport and automatic advance keep the current drawing buffer when changing the source. The media element can report a paused state or time zero during this transition. The renderer waits for the playing event before resuming. An explicit seek to zero while paused, the end of the list or a playback error can return the user to the picker.
+
+Playlist floats over the visualization and replaces the entire centered picker while open. The drawing surface keeps its full width. From 560 CSS pixels, the list sits on the right. It grows with the number of tracks until the list needs to scroll. Narrower windows use an overlay and dismiss it on selection. Software WebGL renderers that would stall during shader compilation use the five original 2D effects.
 
 The six original animation files are unchanged. A CSS grid reserves space for the toolbar. The [renderer](../app/radio/js/main.js) observes the remaining area and updates the waveform sample spacing, center, WebGL viewport and shader resolution. A single scale factor preserves the aspect ratio. The 2D drawing buffer is capped at 2560 × 1440 and the rain shader at 1280 × 720. Resizing leaves the audio source and animation loop running.
 

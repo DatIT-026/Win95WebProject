@@ -1,5 +1,15 @@
 # Verification report
 
+## Version 1.8.2.5, second hotfix
+
+The follow-up Edge recording shows repeated title bar fragments in an exposed part of the game even with the desktop texture removed. The second fix changes window movement and requests a new composite of the remote surface.
+
+- The regression uses a still canvas with color and text in a nested cross-origin frame at 125% scale. It compares the exposed area before, during and after movement, then sends a click into the original document. It covers a maximized game under PC Care and a restored game under Radio.
+- A separate Chromium 158 check of the extracted ZIP compared exposed regions across all four game windows, Browser, paused Radio, My Album, the photo viewer and PC Care. The sampled regions matched their original pixels. The online embeds used controlled WebGL responses. This Linux environment could not reproduce the original Windows graphics artifact. Repeat the [manual Edge check](release.md#manual-acceptance) before closing the issue.
+- In the same six Next actions on each offline build, the original picker appeared in 79 of 196 animation frame samples. The updated build recorded zero picker appearances and zero missing canvases in 152 samples. Sampling counts depend on playback and rendering speed.
+- The HTTP and disk tests hold the next media response, compare the drawing buffer, then check automatic advance, a playlist choice and rapid changes. A separate check cancels a pending start and verifies that a late file cannot restart playback.
+- The archive check opened six apps without networking and verified all five tracks. Live third-party games still require connectivity.
+
 ## Version 1.8.2.5 hotfix
 
 The Edge recording shows bright RGB bands above windows that cover part of Catch Me If You Can. Chromium 158 on Linux rendered the original texture over the test frame but did not reproduce the full intensity seen in the recording. The regression checks measure the pixels that the desktop adds to a controlled black frame. They run without a live game server.

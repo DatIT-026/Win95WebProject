@@ -30,6 +30,7 @@ Maximizing changes size independently of focus. Minimized windows remain reachab
 | WIN-02 | Drag, resize, cancel a pointer gesture or rotate the device | Windows stay in the work area. Dragging stops on cancellation. The close button and taskbar remain reachable. |
 | WIN-03 | Keep all eleven windows open | The numbered list gives access to each task. Minimize all keeps sessions. Arrange windows restores them. |
 | WIN-04 | Close a background viewer during a search | The active input retains focus through the entire typed query. |
+| WIN-05 | Drag PC Care or Radio across a still game with other windows open | The newly exposed area matches the game. No title bar fragments remain after release. Game state and input survive. |
 | UI-01 | Compare the classic desktop at 100% scale | Start menu width is 196 CSS pixels, with a 166-pixel title band. The title bar is 25 pixels high. The clock and Start controls are 32 pixels high. |
 | UI-02 | Use a screen up to 800 CSS pixels wide or 420 high | Windows fill the work area above the bar. All six Start items remain reachable. Embedded content fills its available space. |
 | UI-03 | Open PC Care or About on a desktop | Their fixed sizes are 379 × 279 and 409 × 379 pixels respectively. Both allow moving, minimizing and closing. |
@@ -43,10 +44,10 @@ Maximizing changes size independently of focus. Minimized windows remain reachab
 | WEB-04 | Click in the Train Ride demo | The exact project path can request pointer lock. Escape releases it. Neighboring sites keep the standard sandbox. |
 | MEDIA-01 | Play any bundled track over HTTP or from the extracted release | Playback advances and the canvas fits without scrollbars. Changing tracks preserves the effect. Clicking the canvas pauses playback and freezes the picture. A second click resumes from the saved position. |
 | MEDIA-02 | A track is missing or Web Audio is unavailable | The next available track remains playable. Direct playback may omit the visualizer. |
-| MEDIA-03 | Switch songs and use the toolbar | The selected title, playback state and position follow the active source. Only the last requested song plays after rapid changes. |
+| MEDIA-03 | Switch songs and use the toolbar | The selected title, playback state and position follow the active source. Only the last requested song plays after rapid changes. The player retains the last visual frame through the transition without showing the song picker. |
 | MEDIA-04 | Sync the MP3 folder | Preserve retained titles and order. Confirm clearing an empty folder. Rebuild local playback copies without changing the source MP3s. |
 | MEDIA-05 | Maximize, restore, rotate or open Playlist during playback | The canvas keeps the full width above the controls. Circles stay round. Playback continues and the toolbar remains reachable. |
-| MEDIA-06 | Browse the playlist | The playlist replaces the track selector. Each row identifies a track and duration. Arrow keys move focus, Enter selects a track and Escape returns focus to Playlist. A narrow screen closes the list after a selection. |
+| MEDIA-06 | Browse the playlist | The playlist hides the centered disc, selector and Play button together. The toolbar remains usable. Each row identifies a track and duration. Arrow keys move focus, Enter selects a track and Escape returns focus to Playlist. A narrow screen closes the list after a selection. |
 | MEDIA-07 | Pause and seek to zero or finish the final track | Return to the picker with playback paused at the beginning. |
 | GAME-01 | Select any of the four games | Wait for Load Game before mounting an online frame. Closing the game removes it. |
 | PC-01 | Click Scan Now repeatedly | Only one progress cycle runs. Reopening clears progress and the fixed message. This application reads no device files. |

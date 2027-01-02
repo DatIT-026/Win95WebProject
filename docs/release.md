@@ -4,7 +4,7 @@ Run the commands from the repository root. The desktop is a static site. Python 
 
 ## 1. Review the changes
 
-For the 1.8.2.5 hotfix, compare against `2530eb5` to review only the Radio and window overlap changes. The offline download contains the same runtime paths as the original 1.8.2.5 distribution.
+For the second 1.8.2.5 hotfix, compare against `e586141` for the latest changes or `2530eb5` for both hotfixes. The offline download contains the same runtime paths as the original 1.8.2.5 distribution.
 
 Version 1.8.2.5 follows the playlist and clip release at `e8ded9b`. The cumulative bundle starts after `939a304`. To review just this update, use `e8ded9b` as the base in the commands below. The npm manifest uses `1.8.2+5` and records the full four-part number in `desktopRelease`.
 
@@ -73,17 +73,19 @@ The package test extracts the archive to a temporary path with spaces, compares 
 
 - Extract the entire archive and open `index.html` from disk. Check that the desktop, album, profile, PC Care, Browser home and game launcher work offline. Play and minimize Radio. Open the playlist, maximize Radio, restore it and close the list. Check that the sound continues and the waveform fits the space above the controls.
 - On a phone and tablet, check both orientations. Scroll a long menu, swipe photos, open a context menu and switch back to Radio.
+- On Windows, use Edge at 125% display scaling. Load Catch Me If You Can and leave its title screen still. Drag Games, PC Care, Browser, My Album and Radio across it in turn. Check the areas above and beside the dragged window while holding and after releasing. Repeat with the game maximized and restored. Check that the game still responds.
+- In Radio, switch rapidly, open and close Playlist and let a track finish. Check for flashes of the picker and confirm that only the final selection plays.
 - With connectivity, try an itch.io game, a permitted HTTPS preview, the Lucky language picker and Train Ride. Check the external link when a site refuses to embed.
 - Open the deployed project path after publication. Verify relative assets, visible release number, playback and all six Start entries.
 
 ## 4. Publish after review
 
-Use a feature branch so the existing default branch remains available during review. If the branch is named `fix/1.8.2.5-hotfix`, publish that branch only when ready.
+Use a feature branch so the existing default branch remains available during review. If the branch is named `fix/1.8.2.5-overlap`, publish that branch only when ready.
 
 ```sh
 git fetch origin
 git log --oneline HEAD..origin/main
-git push --set-upstream origin fix/1.8.2.5-hotfix
+git push --set-upstream origin fix/1.8.2.5-overlap
 ```
 
 If the log lists new work on main, reconcile it on the review branch and rerun verification. Open a pull request against `main`, review the individual commits and check the workflow result. Choose **Create a merge commit** to preserve the existing commit history. A fast-forward also preserves it when permitted. Avoid squashing this sequence.
