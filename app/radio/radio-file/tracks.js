@@ -1,7 +1,7 @@
 window.radioTracks = [
   {
     "file": "Lemon-Tree.mp3",
-    "name": "Lemon Tree - Fool❜s Garden",
+    "name": "Lemon Tree - Fool's Garden",
     "slug": "LemonTree",
     "version": "82d4e5776fde1eff",
     "seconds": 186
