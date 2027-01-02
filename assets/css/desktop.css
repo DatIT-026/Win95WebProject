@@ -563,14 +563,21 @@ iframe {
 .identity ul {
   list-style: none;
   padding: 0;
-  margin: 5px -3px 5px -16px;
+  margin: 5px 0;
 }
 .identity li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
   margin-bottom: 4px;
 }
+.username h3, .w95-button { overflow-wrap: anywhere; }
+.identity li span span { display: inline-block; max-width: 100%; }
 .check {
-  width: 32px;
-  height: 32px;
+  width: 20px;
+  height: 20px;
   margin-right: 4px;
   vertical-align: baseline;
 }
@@ -670,7 +677,15 @@ iframe {
 }
 
 /* content area with frame */
+.quick-photo {
+  position: absolute;
+  width: 90%;
+  height: 90%;
+  object-fit: contain;
+  pointer-events: none;
+}
 .image-area {
+  position: relative;
   touch-action: pan-y pinch-zoom;
   container-type: size;
   min-height: 0;
@@ -1107,10 +1122,14 @@ fos-window::part(top) {
   button, summary, fos-menu, fos-menu-item, .w95-button, .dropdown a {
     touch-action: manipulation;
   }
-  .folder-menubar summary::before {
-    content: '';
-    position: absolute;
-    inset: -3px -5px;
+  .folder-menubar summary {
+    padding-block: 7px;
+  }
+  .dropdown {
+    max-height: calc(100cqh - 40px);
+  }
+  .dropdown button, .dropdown a {
+    padding-block: 10px;
   }
   .viewer-toolbar button {
     position: relative;
@@ -1131,11 +1150,69 @@ fos-window::part(top) {
     width: 45px;
   }
 }
-/* Original RGB mask. Tile once over the entire desktop without intercepting input. */
+/* Use the original, non-interactive RGB mask over the desktop by default. */
 #fgbg {
   position: fixed;
   inset: 0;
   z-index: 9999;
   pointer-events: none;
   background: url('../img/bg.png') repeat;
+}
+
+/* A desktop-wide transparent texture can leave bright trails over CMIYC
+   when windows overlap. While that game is visible, keep the texture
+   behind its surface and apply the same tile locally to other windows. */
+#mainDesktop:has(> [name='cmiyc'][open]:not([minimized]) > iframe) ~ #fgbg {
+  z-index: 0;
+}
+#mainDesktop:has(> [name='cmiyc'][open]:not([minimized]) > iframe) > :is(fos-window, fos-bar)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  background: url('../img/bg.png') repeat;
+}
+/* Match the title height in the window component. */
+#mainDesktop > fos-window[name='cmiyc']::after {
+  height: 25px;
+}
+
+.frame-loading {
+  position: absolute;
+  inset: 40% auto auto 50%;
+  transform: translateX(-50%);
+  padding: 6px 10px;
+  background: silver;
+  color: black;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Video posters stay in the same grid as photos. */
+#art3dicons button[data-clip] { position: relative; }
+#art3dicons button[data-clip]::before {
+  position: absolute;
+  z-index: 1;
+  content: '▶';
+  font: 14px/22px Arial, sans-serif;
+  text-align: center;
+  width: 22px;
+  left: 7px;
+  bottom: 7px;
+  color: white;
+  background: #000c;
+  pointer-events: none;
+}
+#main-display-img[hidden] { display: none; }
+.image-area video { width: 100%; height: 100%; background: black; object-fit: contain; }
+.image-area .play-clip {
+  position: absolute;
+  min-width: 110px;
+  min-height: 44px;
+  cursor: pointer;
+  color: black;
+  background: silver;
+  border: 2px outset white;
+  font: bold 15px Arial, sans-serif;
 }

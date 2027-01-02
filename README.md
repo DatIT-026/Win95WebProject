@@ -1,97 +1,55 @@
-<div align="center">
-
-<img src="assets/img/thispc.png" height="40" alt=""><img src="assets/img/about.png" height="40" alt=""><img src="assets/img/games.png" height="40" alt=""><img src="assets/img/radio.png" height="40" alt=""><img src="assets/img/images.png" height="40" alt=""><img src="assets/img/browser.png" height="40" alt="">
-
 # Win95 Web Project
 
-**A personal portfolio you can explore as a Windows 95 desktop.**
+**1.8.2.5** · A desktop portfolio with a music player, a photo and video album, and an offline edition.
 
-[Open the desktop](https://datit-026.github.io/Win95WebProject/) · [Browse releases](https://github.com/DatIT-026/Win95WebProject/releases) · [Read the case study](https://datit-026.github.io/Win95WebProject/docs/case-study.html)
+Explore Ha Nguyen Tien Dat’s portfolio through a Windows 95 desktop in your browser. Open **About** to meet the author, browse the photo album or play music while you explore. No installation or account is required.
 
-**Ha Nguyen Tien Dat** · Frontend development & requirements analysis · **1.8.1.0**
+[Open the desktop](https://datit-026.github.io/Win95WebProject/) · [Quick start](#quick-start) · [Documentation](#documentation) · [How it works](#how-it-works) · [Testing](#testing) · [Known limitations](#known-limitations)
 
-</div>
-
-[Quick start](#quick-start) · [Feature tour](#feature-tour) · [Performance](#performance) · [Design decisions](#design-decisions) · [Testing](#testing) · [Known limitations](#known-limitations)
-
-## Try it in a minute
-
-1. Open **Radio**, choose a track and press **Play**. Minimize the window.
-2. Open **Images**. Star a photo, filter by favorites and start a slide show.
-3. Switch back to **Radio** on the taskbar. The same track is still playing. Close Radio, then reopen it. The player starts a fresh session.
-
-This interaction defines the central design problem. A visitor can switch between several applications without losing work, even when a phone only has room for one window. The desktop manages focus, geometry and session lifetime. Each application owns its content.
-
-## Feature tour
-
-Double-click a shortcut, tap it on a touch screen or focus it and press Enter. Start lists all six applications. Right-click, long-press or use Shift+F10 for context actions.
-
-| Application | What to explore | Works offline |
-| --- | --- | --- |
-| **PC Care** | Run the progress indicator and close the window to reset it. The result is fixed and the app never inspects your device. | Yes |
-| **About** | View the profile, education and contact options. | Profile only |
-| **Games** | Pick one of four titles. Each game waits for **Load Game** before contacting itch.io. | Launcher only |
-| **Radio** | Play five tracks with Web Audio and canvas visualizations. Tap the visualization to pause. | Yes |
-| **Images** | Search filenames with Ctrl+F, swipe between photos, save an original or set the wallpaper. | Yes |
-| **Browser** | Navigate from a period-style home page. Use a separate tab when a site blocks embedded viewing. | Home page only |
-
-The numbered taskbar button lists running windows. Desktop **Refresh** redraws shortcuts and checks window positions while preserving sessions. **Arrange icons** restores the grid.
-
-## Performance
-
-Version 1.8.1.0 addresses two different waits. The desktop now discovers its icons earlier and loads the album code on demand. The viewer uses smaller WebP copies for large still photos. **Save original as…** continues to open the source file in a separate tab.
-
-| Measurement | 1.8 | 1.8.1.0 |
-| --- | ---: | ---: |
-| Initial desktop requests | 19 | 17 |
-| Initial local file bytes, before compression | 89,409 | 87,696 |
-| First album open on a phone, median | 459 ms | 374 ms |
-| Image bytes to view all ten photos once | 56.94 MB | 2.02 MB |
-
-Across the desktop, phone and tablet profiles, the slowest local application opened in **409 ms**. Including the final touch fix check, desktop startup peaked at **431 ms** and the slowest photo opened in **466 ms**.
-
-The album timing comes from three fresh Chromium contexts at 393 × 852 with 10 Mbps download and 80 ms latency on a local server. The photo comparison uses the same ten originals and excludes the thumbnail grid. [See the full measurements](docs/performance.md) for each window, cache behavior and limits on what these numbers predict.
-
-## Design decisions
-
-| User need | Implementation | Evidence |
-| --- | --- | --- |
-| Keep typing when a background photo closes | The window stack preserves focus in the active search field. | [Focus case study](docs/case-study.html) · [WIN-04](docs/requirements.md#acceptance-criteria) |
-| Move between applications on a narrow screen | A shared taskbar restores existing window instances. A compact layout fits them above the bar. | [Window lifecycle](docs/requirements.md#window-lifecycle) |
-| Replace photos without editing JavaScript | A local tool checks file contents, regenerates changed previews and verifies the catalog before cleanup. | [Album maintenance](docs/album.md) |
-| Preserve local audio playback when opening a ZIP from disk | The release builder packages the playlist and generates browser-readable audio copies. | [Offline distribution](docs/architecture.md#radio-and-offline-distribution) |
-
-### Technology and structure
-
-The application runs on static hosting using HTML, CSS, JavaScript, Web Components, Canvas and Web Audio. It requires no build step for visitors.
-
-| Location | Responsibility |
-| --- | --- |
-| [Desktop components](assets/js/vendor/fos.js) and [styles](assets/css/desktop.css) | Window stack, input controls and classic layout |
-| [Models](assets/js/models/) · [Views](assets/js/views/) · [Controllers](assets/js/controllers/) | State and geometry, DOM rendering and event handling |
-| [Applications](app/) | Browser, Radio and PC Care, each with an independent document |
-| [Photo catalog](3d/photos.js) and [tools](tools/) | Album synchronization and offline packaging |
-| [Tests](tests/) and [documentation](docs/) | Acceptance criteria, regression coverage and release procedures |
-
-[Architecture notes](docs/architecture.md) explain how these parts interact and where each application keeps its state.
+<img src="assets/img/thispc.png" width="42" alt="PC Care"> <img src="assets/img/about.png" width="42" alt="About"> <img src="assets/img/games.png" width="42" alt="Games"> <img src="assets/img/radio.png" width="42" alt="Radio"> <img src="assets/img/images.png" width="42" alt="Images"> <img src="assets/img/browser.png" width="42" alt="Browser">
 
 ## Quick start
 
-**For visitors**, open the [live site](https://datit-026.github.io/Win95WebProject/) or download the **Win95WebProject-1.8.1.0-Offline.zip** asset from a [release](https://github.com/DatIT-026/Win95WebProject/releases). Extract the entire folder and open `Win95WebProject/index.html`. Keep the folders together.
+### Explore the desktop
 
-**For development**, serve a local checkout with Python 3.10 or later.
+1. [Open the site](https://datit-026.github.io/Win95WebProject/). Double-click an icon with a mouse, tap it on a phone or choose an application from **Start**.
+2. In **Radio**, select **Playlist** and choose a song. Press **Esc** to hide the list. Use the controls below the waveform to pause, seek, restart or switch songs.
+3. Open **Images** and select a photo. Swipe or use the arrow keys to browse. Right-click or hold a photo to set it as wallpaper. A play badge marks a video when the album includes clips.
+4. Return to **Radio** from the taskbar. Minimizing keeps your session alive. Closing the window ends it.
 
-```sh
-git clone https://github.com/DatIT-026/Win95WebProject.git
-cd Win95WebProject
-python -m http.server 8000 --bind 127.0.0.1
-```
+### Run offline
 
-Open [localhost on port 8000](http://127.0.0.1:8000/). To open a source checkout directly from disk, run `python tools/prepare_local_radio.py` once to generate the local playback files.
+Download the **Offline.zip** asset from [Releases](https://github.com/DatIT-026/Win95WebProject/releases). Extract the entire folder and open `Win95WebProject/index.html`. Keep the folders together. The offline release includes the local music player and the complete playlist. GitHub’s automatic source ZIP omits the generated audio files.
+
+## Documentation
+
+| Document | What you can learn |
+| --- | --- |
+| [Portfolio case study](https://datit-026.github.io/Win95WebProject/docs/case-study.html) | Why the desktop was built and how the project evolved |
+| [Requirements](docs/requirements.md) | User goals, business rules and acceptance criteria |
+| [Architecture](docs/architecture.md) | Window lifecycle, touch input and application boundaries |
+| [Verification](docs/verification.md) | Test coverage and the defects behind the regression tests |
+| [Performance](docs/performance.md) | Time to usable content, audio startup and slow network results |
+| [Album guide](docs/album.md) | Add, replace or remove photos and short clips |
+| [Radio guide](docs/radio.md) | Change the music folder and sync the playlist with one button |
+| [Release guide](docs/release.md) | Run the checks and build the offline ZIP |
+
+## How it works
+
+The main design challenge is switching tasks on a phone that can show only one window at a time. For example, a visitor should be able to browse photos without interrupting a song.
+
+1. The desktop maps each shortcut and Start item to the same window. A taskbar button restores the existing window and its state.
+2. Each embedded application loads on first use. Radio prepares the selected track and waits for **Play** or a playlist selection before starting audio.
+3. The album shows a cached thumbnail while a larger image loads. A video loads only after **Play clip**. Rapid swipes skip intermediate downloads. **Save original as…** opens the original in a new tab.
+4. Closing a window releases its embedded page. The desktop stays available throughout.
+
+The [desktop](assets/js/controllers/desktop.js) uses HTML, CSS, JavaScript and Web Components. The [album](assets/js/controllers/album.js) and [Browser](app/browser/) separate data, rendering and input handling. Audio analysis uses Web Audio and Canvas. There is no application server or build step for the live site.
 
 ## Testing
 
-With Node.js 22+ and Python 3.10+ installed, run the following from the project root. Python dependencies can be installed in a virtual environment.
+For a local preview, run `python -m http.server 8000 --bind 127.0.0.1` from the repository root and visit [localhost](http://127.0.0.1:8000/).
+
+For automated checks, use Node.js 22+ and Python 3.10+ in a virtual environment.
 
 ```sh
 python -m pip install -r tests/requirements.txt
@@ -99,21 +57,29 @@ python -m playwright install chromium
 python tools/prepare_local_radio.py
 npm test
 python tests/test_desktop.py
-python tests/measure_windows.py --photos --strict
+python tests/measure_burst.py
+python tests/measure_controls.py
 python tools/build_release.py
 python tests/test_release.py
 ```
 
-The [pull request checks](.github/workflows/checks.yml) exercise the application and its offline package. Run timing checks on a quiet machine. See the [release guide](docs/release.md) for Firefox and WebKit coverage, packaging and recovery, and the [verification report](docs/verification.md) for historical results.
+The [pull request workflow](.github/workflows/checks.yml) checks both the source and the extracted release. See the [release guide](docs/release.md) for Firefox and WebKit.
 
 ## Known limitations
 
-- The application controls its own window and bundled content. Remote games, embedded sites and audio streaming depend on network conditions and the provider.
-- Browsers may skip background requests. The album loads the original if a display copy is unavailable.
-- Publishing the album makes every committed original downloadable, including any embedded metadata. Use the [photo guide](docs/album.md) before adding a new batch.
+| Situation | What to expect |
+| --- | --- |
+| Slow connection | A first visit, opening an uncached app or loading a photo can take over 500 ms. The album can show a lower-resolution copy while you browse. |
+| Radio starts quietly | A browser may defer buffering. Some tracks also begin with a quiet introduction. |
+| Offline or blocked website | Games and external pages require a connection. Use **Open in new tab** if a site blocks embedding. |
+| PC Care | The progress display is decorative. It does not inspect your device or detect malware. |
 
-## Author and credits
+## License and responsible use
 
-Maintained by **Ha Nguyen Tien Dat** · [GitHub](https://github.com/DatIT-026) · [Email](mailto:tiendatha2006@gmail.com)
+Publishing an album makes the originals and their embedded metadata public. Review your media and confirm you have permission to share it.
 
 The [window components](assets/js/vendor/fos.js) adapt [FOS by Victor Ribeiro](https://github.com/victorqribeiro/fos). The profile uses [Win98 icons](https://github.com/zhaotianff/Win98-Icons) and Radio credits BigWings in [Animation07.js](app/radio/js/Animation07.js). See the [MIT license](LICENSE), [FOS notice](assets/js/vendor/FOS-LICENSE.txt) and [icon notice](assets/img/profile/LICENSE.txt). Photos, music, trademarks and third-party games may have separate rights.
+
+## Author
+
+[Ha Nguyen Tien Dat](https://github.com/DatIT-026) · Software Engineering, FPT University · [Email](mailto:tiendatha2006@gmail.com)

@@ -10,18 +10,20 @@ from zipfile import ZipFile
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
-ZIP = ROOT / 'dist/Win95WebProject-1.8.1.0-Offline.zip'
+ZIP = ROOT / 'dist/Win95WebProject-1.8.2.5-Offline.zip'
 
 
 def check_files(folder):
     files = {p.relative_to(folder) for p in folder.rglob('*') if p.is_file()}
-    allowed = {'.js', '.jpg', '.jpeg', '.gif', '.avif', '.png', '.webp', '.css', '.html', '.htm', '.json', '.mp3'}
+    allowed = {'.js', '.jpg', '.jpeg', '.gif', '.avif', '.png', '.webp', '.css', '.html', '.htm', '.json', '.mp3', '.mp4', '.webm'}
     for rel in files:
         assert rel.parts[0] in {'app', '3d', 'assets', 'index.html'}, rel
         assert rel.suffix.lower() in allowed and not any(x.startswith('.') for x in rel.parts), rel
         if 'offline' in rel.parts:
             data = (folder / rel).read_bytes().split(b'base64,', 1)[1].split(b"'", 1)[0]
-            assert b64decode(data, validate=True) == (ROOT / rel.parent.parent / (rel.stem + '.mp3')).read_bytes()
+            assert b64decode(data, validate=True) == next(
+                p for p in (ROOT / rel.parent.parent).iterdir()
+                if p.stem == rel.stem and p.suffix.lower() == '.mp3').read_bytes()
         elif rel.name == 'index.html' and len(rel.parts) == 1:
             data = (folder / rel).read_bytes()
             assert data.startswith((ROOT / rel).read_bytes())
@@ -72,7 +74,10 @@ def check_desktop(folder):
                         entry['file'] for entry in album]
                     page.wait_for_function("document.querySelector('#art3dicons img').naturalWidth > 0")
                     tiles.first.tap()
-                    page.wait_for_function("document.getElementById('main-display-img').naturalWidth > 0")
+                    if Path(album[0]['file']).suffix.lower() in {'.webm', '.mp4'}:
+                        expect(page.locator('.image-area video')).to_be_visible()
+                    else:
+                        page.wait_for_function("document.getElementById('main-display-img').naturalWidth > 0")
                     page.locator('fos-window[name=imgviewer] #close').tap()
                 else:
                     expect(win.locator('#album-status')).to_have_text('No matching photos.')
@@ -80,14 +85,22 @@ def check_desktop(folder):
             elif app == 'radio':
                 player = win.frame_locator('iframe')
                 frame = win.locator('iframe').element_handle().content_frame()
-                for i in range(5):
-                    player.locator('#playlist').select_option(str(i))
-                    player.locator('#btnPlay').tap()
+                source = (folder / 'app/radio/radio-file/tracks.js').read_text(encoding='utf-8')
+                tracks = json.loads(source.split('=', 1)[1].strip().removesuffix(';'))
+                if not tracks:
+                    expect(player.locator('body')).to_contain_text('No tracks')
+                for i in range(len(tracks)):
+                    player.locator('#showQueue').tap()
+                    expect(player.locator('#playlist')).to_be_hidden()
+                    player.locator('#songs button').nth(i).tap()
+                    if player.locator('#queue').is_visible():
+                        player.locator('#hideQueue').tap()
                     frame.wait_for_function("""() => radio.player.currentTime > .1 &&
                         radio.player.currentSrc.startsWith('data:audio/mpeg;base64,') &&
                         radio.analyser instanceof AnalyserNode""")
                     player.locator('canvas:visible').tap()
-                    expect(player.locator('#btnPlay')).to_be_visible()
+                    expect(player.locator('#stage.frozen')).to_be_visible()
+                    expect(player.locator('#toggle')).to_have_attribute('aria-label', 'Play')
             win.locator('#close').tap()
             expect(win).to_be_hidden()
             print(app, 'OK')

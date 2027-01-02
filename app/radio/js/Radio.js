@@ -1,14 +1,20 @@
+// The original renderer only enables the WebGL effect in a standalone page.
+// A dynamically inserted classic script still participates in window.load.
+if (!window.frameElement) {
+	const effect = document.createElement('script');
+	effect.src = 'js/Animation07.js';
+	document.head.append(effect);
+}
+
 class Radio {
 
 	constructor(){
 		this.player = new Audio();
-		this.playlist = [
-      {name: 'Lemon Tree - Fool❜s Garden', slug: 'LemonTree', src: '././radio-file/Lemon-Tree.mp3'},
-      {name: 'Never Gonna Give You Up - Rick Astley', slug: 'NGGYU', src: '././radio-file/Never_Gonna_Give_You_Up_Rick_Astley.mp3'},
-	  {name: 'Fade - Alan Walker', slug: 'fade', src: '././radio-file/AlanWalker-Fade.mp3'},
-	  {name: 'Spectre - Alan Walker', slug: 'Spectre', src: '././radio-file/AlanWalker-Spectre.mp3'},
-	  {name: 'All Fall Down - ft. Noah Cyrus & Digital Farm Animals', slug: 'AFD', src: '././radio-file/AlanWalker-All_Falls_Down.mp3'}
-		];
+		this.playlist = window.radioTracks.map(track => ({
+			...track,
+			src: 'radio-file/' + encodeURIComponent(track.file) +
+				(location.protocol === 'file:' ? '' : '?v=' + track.version)
+		}));
 		this.player.preload = 'none';
 		if (location.protocol !== 'file:') this.player.crossOrigin = 'anonymous';
 		this.player.src = this.playlist[0].src;

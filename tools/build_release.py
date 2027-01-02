@@ -9,7 +9,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 from prepare_local_radio import wrap_audio
 
 ROOT = Path(__file__).resolve().parents[1]
-ARCHIVE = 'Win95WebProject-1.8.1.0-Offline.zip'
+ARCHIVE = 'Win95WebProject-1.8.2.5-Offline.zip'
 NOTICES = ('LICENSE', 'assets/js/vendor/FOS-LICENSE.txt', 'assets/img/profile/LICENSE.txt')
 
 # Only distribution files belong here. The album and playlist supply the media.
@@ -21,6 +21,7 @@ assets/js/controllers/pointer.js assets/js/controllers/desktop.js assets/js/cont
 assets/js/controllers/apps.js assets/js/controllers/context-menu.js
 assets/img/thispc.png assets/img/about.png assets/img/games.png assets/img/radio.png assets/img/images.png assets/img/browser.png
 assets/img/cmiyc.png assets/img/genius.png assets/img/invaderz.png assets/img/scramble.png assets/img/young-me.jpg
+assets/img/small/cmiyc.webp assets/img/small/genius.webp assets/img/small/scramble.webp assets/img/small/young-me.webp
 assets/img/profile/cd_audio_cd-0.png assets/img/profile/check-0.png
 assets/img/profile/directory_open_file_mydocs_small-0.png assets/img/profile/envelope_closed-0.png
 assets/img/profile/msagent-1.png assets/img/profile/user_computer-0.png assets/img/profile/world-0.png
@@ -30,7 +31,7 @@ app/loadingAV/AV.htm app/loadingAV/styles.css app/loadingAV/script.js
 app/radio/index.html app/radio/manifest.json app/radio/favicon.png app/radio/css/main.css
 app/radio/js/Animation01.js app/radio/js/Animation02.js app/radio/js/Animation03.js
 app/radio/js/Animation05.js app/radio/js/Animation06.js app/radio/js/Animation07.js
-app/radio/js/Radio.js app/radio/js/main.js app/radio/js/playback.js
+app/radio/radio-file/tracks.js app/radio/js/Radio.js app/radio/js/main.js app/radio/js/playback.js
 3d/photos.js
 """.split()
 
@@ -40,19 +41,22 @@ def media():
     entries = json.loads(source.split('=', 1)[1].strip().removesuffix(';'))
     for entry in entries:
         media_files = [('file', '3d/'), ('thumb', '3d/thumbs/')]
+        if entry.get('compact'):
+            media_files.append(('compact', '3d/thumbs/'))
         if 'preview' in entry:
             media_files.append(('preview', '3d/thumbs/'))
         for key, folder in media_files:
             name = entry[key]
-            if not re.fullmatch(r'[^/\\:]+\.(?:jpe?g|gif|png|webp|avif)', name, re.I):
+            extensions = 'jpe?g|gif|png|webp|avif' + ('|mp4|webm' if key == 'file' else '')
+            if not re.fullmatch(r'[^/\\:]+\.(?:' + extensions + ')', name, re.I):
                 raise ValueError(f'Invalid album filename {name!r}')
             yield folder + name
 
-    playlist = (ROOT / 'app/radio/js/Radio.js').read_text(encoding='utf-8')
-    tracks = re.findall(r"""radio-file/([^'"\\/]+\.mp3)['"]""", playlist)
-    if not tracks:
-        raise ValueError('No track found in the Radio playlist')
-    for name in tracks:
+    playlist = (ROOT / 'app/radio/radio-file/tracks.js').read_text(encoding='utf-8')
+    for track in json.loads(playlist.split('=', 1)[1].strip().removesuffix(';')):
+        name = track['file']
+        if not re.fullmatch(r'[^/\\:]+\.mp3', name, re.I):
+            raise ValueError(f'Invalid track filename {name!r}')
         yield 'app/radio/radio-file/' + name
 
 
@@ -81,7 +85,7 @@ def build(folder):
                     for notice in NOTICES:
                         data += b'\n<!--\n' + (ROOT / notice).read_bytes() + b'\n-->\n'
                 write_entry(archive, path, data)
-                if path.endswith('.mp3'):
+                if path.lower().endswith('.mp3'):
                     wrapper = 'app/radio/radio-file/offline/' + source.stem + '.js'
                     write_entry(archive, wrapper, wrap_audio(data))
         with ZipFile(temp) as archive:

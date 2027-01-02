@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src blob: data:">
-  <title>My Album · Sync Photos</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src blob: data:; media-src blob:">
+  <title>My Album · Sync Album</title>
   <style>
     * { box-sizing: border-box }
     body { margin: 0; padding: 8vh 12px; background: teal; font: 14px/1.48 Arial, sans-serif; color: #101010 }
@@ -38,22 +38,22 @@
 </head>
 <body>
   <main>
-    <h1><span class="icon" aria-hidden="true"></span>My Album · Sync Photos</h1>
+    <h1><span class="icon" aria-hidden="true"></span>My Album · Sync Album</h1>
     <section>
       <fieldset>
         <legend>3d folder</legend>
-        <p><b>Add</b> or <b>delete</b> photos directly in <code>3d</code>.</p>
-        <p><b>Replace</b> a photo using the same filename to keep its position.</p>
+        <p><b>Add</b> or <b>delete</b> photos and short clips directly in <code>3d</code>.</p>
+        <p><b>Replace</b> a file using the same filename to keep its position.</p>
         <p>Keep <code>photos.js</code> and the <code>thumbs</code> folder. Sync updates both and leaves your originals untouched.</p>
       </fieldset>
       <div class="row">
-        <button id="update" type="button">Sync Photos</button>
+        <button id="update" type="button">Sync Album</button>
         <span id="location">Choose a folder when prompted.</span>
         <button id="change" type="button" hidden>Change Folder</button>
       </div>
       <progress hidden id="progress" aria-label="Sync progress"></progress>
       <output id="result" role="status" aria-live="polite">Ready. Select the 3d folder that contains photos.js and thumbs.</output>
-      <p class="note">JPG, JPEG, PNG, WebP, GIF, AVIF · All processing stays on this device.</p>
+      <p class="note">JPG, JPEG, PNG, WebP, GIF, AVIF, MP4, WebM · All processing stays on this device.</p>
     </section>
   </main>
   <script>
@@ -65,7 +65,10 @@
     const progress = document.querySelector('#progress');
     const prefix = 'window.albumPhotos = ';
     const imageName = /^[^/\\:\0]+\.(?:jpe?g|png|webp|gif|avif)$/i;
+    const clipName = /^[^/\\:\0]+\.(?:mp4|webm)$/i;
+    const mediaName = name => imageName.test(name) || clipName.test(name);
     const managed = /^album-([a-f0-9]{24})-([a-f0-9]{16})\.webp$/;
+    const compactName = /^compact-([a-f0-9]{24})-([a-f0-9]{16})\.webp$/;
     const displayName = /^view-([a-f0-9]{24})-([a-f0-9]{16})\.webp$/;
     const collator = new Intl.Collator('vi', {numeric: true});
     let selected;
@@ -89,8 +92,9 @@
       const names = new Set();
       const thumbs = new Set();
       for (const entry of photos) {
-        if (typeof entry?.file !== 'string' || !imageName.test(entry.file) ||
+        if (typeof entry?.file !== 'string' || !mediaName(entry.file) ||
             typeof entry.thumb !== 'string' || !imageName.test(entry.thumb) ||
+            (entry.compact != null && (typeof entry.compact !== 'string' || !compactName.test(entry.compact))) ||
             (entry.preview !== undefined && (typeof entry.preview !== 'string' || !displayName.test(entry.preview)))) throw invalid;
         const name = entry.file.toLowerCase();
         const thumb = entry.thumb.toLowerCase();
@@ -120,7 +124,7 @@
 
     // Preserve animation. Only JPEGs and static PNGs can use a still display copy.
     async function stillPhoto(file) {
-      if (file.size < 350000) return false;
+      if (file.size < 40000) return false;
       const data = new DataView(await file.arrayBuffer());
       if (data.getUint16(0) === 0xffd8) return true;
       if (data.getUint32(0) !== 0x89504e47) return false;
@@ -146,7 +150,39 @@
       return blob;
     }
 
+    // Extract a single poster locally. Never put a video URL in an album tile.
+    async function renderClip(file) {
+      const video = document.createElement('video');
+      const url = URL.createObjectURL(file);
+      let timer;
+      try {
+        const ready = await new Promise(resolve => {
+          timer = setTimeout(() => resolve(false), 15000);
+          video.muted = video.playsInline = true;
+          video.preload = 'auto';
+          video.onerror = () => resolve(false);
+          video.onloadedmetadata = () => {
+            if (!video.videoWidth || !video.videoHeight || !Number.isFinite(video.duration)) return resolve(false);
+            video.currentTime = Math.min(0.5, video.duration / 4);
+          };
+          video.onseeked = () => resolve(true);
+          video.src = url;
+        });
+        if (!ready) return null;
+        video.width = video.videoWidth;
+        video.height = video.videoHeight;
+        return {thumb: await resized(video, 200, 0.82), width: video.width, height: video.height};
+      } finally {
+        clearTimeout(timer);
+        video.onloadedmetadata = video.onseeked = video.onerror = null;
+        video.removeAttribute('src');
+        video.load();
+        URL.revokeObjectURL(url);
+      }
+    }
+
     async function render(file, needsThumb) {
+      if (clipName.test(file.name)) return renderClip(file);
       let bitmap;
       try { bitmap = await createImageBitmap(file); }
       catch (error) {
@@ -156,7 +192,16 @@
       try {
         const thumb = needsThumb ? await resized(bitmap, 200, 0.82) : null;
         let preview = null;
-        if (await stillPhoto(file)) {
+        let compact = null;
+        const still = await stillPhoto(file);
+        if (still) {
+          for (const limit of [640, 544, 480, 432, 384, 352]) {
+            compact = await resized(bitmap, limit, 0.61);
+            if (compact.size <= 12500) break;
+          }
+          if (compact.size >= file.size * 0.85) compact = null;
+        }
+        if (still && file.size >= 350000) {
           // Keep a first view small even for noisy phone and drone photos.
           for (const limit of [1600, 1280, 1024, 840]) {
             preview = await resized(bitmap, limit, 0.82);
@@ -164,7 +209,19 @@
           }
           if (preview.size >= file.size * 0.85) preview = null;
         }
-        return {thumb, preview, width: bitmap.width, height: bitmap.height};
+        return {thumb, preview, compact, width: bitmap.width, height: bitmap.height};
+      } finally { bitmap.close(); }
+    }
+
+    // Bound catalog weight even for a collection with thousands of originals.
+    // The first screen needs no second network round trip for each tile.
+    async function gridPreview(blob) {
+      const bitmap = await createImageBitmap(blob);
+      try {
+        let small = await resized(bitmap, 112, 0.72);
+        if (small.size > 2200) small = await resized(bitmap, 96, 0.58);
+        const bytes = new Uint8Array(await small.arrayBuffer());
+        return btoa(String.fromCharCode(...bytes));
       } finally { bitmap.close(); }
     }
 
@@ -172,7 +229,7 @@
       const files = new Map();
       const folded = new Set();
       for await (const [name, entry] of folder.entries()) {
-        if (entry.kind !== 'file' || !imageName.test(name) || name.startsWith('._')) continue;
+        if (entry.kind !== 'file' || !mediaName(name) || name.startsWith('._')) continue;
         const key = name.normalize('NFC').toLowerCase();
         if (folded.has(key)) throw new Error('Two filenames would conflict on Windows. Rename this file and try again — ' + name);
         folded.add(key);
@@ -218,7 +275,7 @@
       let repaired = 0;
       let migrated = 0;
       if (!ordered.length && photos.length &&
-          !confirm('This folder contains no photos. Clear the album list and remove its thumbnails?')) {
+          !confirm('This folder contains no photos or clips. Clear the album list and remove its thumbnails?')) {
         report('Cancelled. The album list and thumbnails are unchanged.');
         return;
       }
@@ -230,7 +287,7 @@
       progress.max = Math.max(ordered.length, 1);
       progress.value = 0;
       progress.hidden = false;
-      report('Checking photos (' + ordered.length + ')…');
+      report('Checking files (' + ordered.length + ')…');
 
       // Decode only new or changed pictures and previews that need repair.
       for (const name of ordered) {
@@ -244,8 +301,10 @@
         const hasThumb = previous && await intact(previous.thumb, signature);
         progress.value++;
         if (hasThumb && previous.width && previous.height &&
+            (file.size < 40000 || previous.compact === null ||
+             await intact(previous.compact, compactName.exec(previous.compact))) &&
             (!previous.preview || await intact(previous.preview, displayName.exec(previous.preview)))) {
-          next.push(previous);
+          next.push({...previous});
           continue;
         }
         const data = await render(file, !hasThumb);
@@ -263,6 +322,8 @@
         const entry = {...previous, file: name, thumb, width: data.width, height: data.height};
         if (data.preview) entry.preview = await stage('view-', data.preview);
         else delete entry.preview;
+        if (file.size >= 40000) entry.compact = data.compact ? await stage('compact-', data.compact) : null;
+        else delete entry.compact;
         next.push(entry);
         if (!previous) fresh.push(name);
         else if (!signature || (current && !previous.width)) migrated++;
@@ -270,12 +331,20 @@
         else changed.push(name);
       }
       if (files.size && !next.length) throw new Error('No readable photos found. Check these files — ' + skipped.join(', '));
+      for (const [index, item] of next.entries()) {
+        if (index >= 12) delete item.grid;
+        else if (typeof item.grid !== 'string' || staged.has(item.thumb)) {
+          const poster = staged.get(item.thumb) || await existing.get(item.thumb).getFile();
+          item.grid = await gridPreview(poster);
+        }
+      }
       const keep = new Set(next.map(p => p.thumb));
       if (keep.size !== next.length) throw new Error('Duplicate thumbnail names. Rename the photos and try again.');
       for (const photo of next) if (photo.preview) keep.add(photo.preview);
+      for (const photo of next) if (photo.compact) keep.add(photo.compact);
       // Only retire known previews. Never clear an entire directory.
       const obsolete = new Set([...pendingCleanup, ...photos.map(p => p.thumb),
-        ...[...existing.keys()].filter(name => managed.test(name) || displayName.test(name))]);
+        ...[...existing.keys()].filter(name => managed.test(name) || displayName.test(name) || compactName.test(name))]);
       const stale = [...obsolete].filter(name => !keep.has(name) && existing.has(name) && /\.webp$/i.test(name));
       const updated = JSON.stringify(next) !== JSON.stringify(photos);
       const content = updated ? prefix + JSON.stringify(next, null, 2) + ';\n' : before;
@@ -283,7 +352,7 @@
         changed.length && 'Replaced · ' + changed.join(', '), removed.length && 'Removed · ' + removed.join(', '),
         migrated && 'Refreshed older previews, including same-name replacements (' + migrated + ').',
         repaired && 'Repaired ' + repaired + ' missing or damaged thumbnail(s).',
-        skipped.length && 'Skipped unreadable photos · ' + skipped.join(', ')].filter(Boolean);
+        skipped.length && 'Skipped unreadable files · ' + skipped.join(', ')].filter(Boolean);
       await verifySources(folder, files, manifest, before);
       report('Saving thumbnails…');
       for (const [name, data] of staged) {
@@ -302,7 +371,7 @@
           link.download = 'photos.js';
           link.textContent = 'Download photos.js';
           report('The browser could not save photos.js. Old thumbnails are still in place.\n', 'error');
-          result.append(link, ', replace 3d/photos.js, then click Sync Photos again in this tab.');
+          result.append(link, ', replace 3d/photos.js, then click Sync Album again in this tab.');
           return;
         }
       }
@@ -317,8 +386,8 @@
       pendingCleanup = failed;
       if (failed.length) notes.push('Could not remove ' + failed.join(', ') + '. Sync again.');
       const title = updated || staged.size || stale.length
-        ? 'Sync complete. Photos in album · ' + next.length + '.'
-        : 'No changes. Photos in album · ' + next.length + '.';
+        ? 'Sync complete. Items in album · ' + next.length + '.'
+        : 'No changes. Items in album · ' + next.length + '.';
       const totals = 'Added ' + fresh.length + '   ·   Removed ' + removed.length +
         (migrated ? '   ·   Refreshed ' + (migrated + changed.length) : '   ·   Replaced ' + changed.length);
       report([title, totals, ...notes].join('\n'), skipped.length || failed.length ? 'warning' : 'done');

@@ -47,10 +47,20 @@ class AlbumModel {
     if (!this.favorites.delete(name)) this.favorites.add(name);
   }
 
+  isClip(index) {
+    return /\.(mp4|webm)$/i.test(this.names[index]);
+  }
+
   dimensions(index) {
     const { width, height } = this.#entries[index];
     if (Number.isSafeInteger(width) && width > 0 && Number.isSafeInteger(height) && height > 0)
       return { width, height };
+  }
+
+  compact(index) {
+    const name = this.#entries[index].compact;
+    return typeof name === 'string' && /^compact-[a-f0-9]{24}-[a-f0-9]{16}\.webp$/.test(name)
+      ? '3d/thumbs/' + name : this.display(index);
   }
 
   display(index) {

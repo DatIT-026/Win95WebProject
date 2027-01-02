@@ -20,10 +20,10 @@ function setupContextMenu(desktop, refreshDesktop, album) {
     if (photo) {
       return [
         ['Open ' + photo.title, () => photo.click()],
-        ['Save image as…', trigger('download-photo')],
+        [photo.dataset.clip ? 'Save video as…' : 'Save image as…', trigger('download-photo')],
         [album.favoriteLabel(photo.title), album.toggleFavorite],
         ['Copy file name', trigger('copy-name')],
-        ['Set as wallpaper', () => album.setWallpaper(photo)],
+        ...(photo.dataset.clip ? [] : [['Set as wallpaper', () => album.setWallpaper(photo)]]),
         ['Slide show', trigger('slideshow')],
         ['Properties', trigger('photo-properties')],
       ];
@@ -79,7 +79,7 @@ function setupContextMenu(desktop, refreshDesktop, album) {
 
   function eligible(event) {
     const target = event.target;
-    if (!desktop.contains(target)) return false;
+    if (!desktop.contains(target) || target.closest('video')) return false;
     if (target.closest('#art3dicons button, #tasks button, fos-icon')) return true;
     // Preserve native menus on text, links, form controls and embedded applications.
     if (event.composedPath()[0].closest?.('button, a, summary, input, select, textarea'))

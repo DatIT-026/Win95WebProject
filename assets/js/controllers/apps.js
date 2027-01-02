@@ -28,6 +28,17 @@ const DesktopApps = (() => {
           frame.contentDocument?.addEventListener('pointerdown', () => win.bringFront(), true);
         });
       }
+      const status = document.createElement('span');
+      status.className = 'frame-loading';
+      status.setAttribute('role', 'status');
+      status.textContent = 'Opening ' + win.caption + '…';
+      const timer = setTimeout(() => {
+        if (frame.parentNode === win) win.append(status);
+      }, 140);
+      frame.addEventListener('load', () => {
+        clearTimeout(timer);
+        status.remove();
+      }, { once: true });
       win.append(frame);
     });
     win.addEventListener('fos-close', () => win.replaceChildren());
@@ -74,8 +85,57 @@ const DesktopApps = (() => {
     document.body.append(probe);
   }
 
+  // A still remote frame may not submit a new picture when a window above
+  // it moves. Give the compositor fresh damage for the exposed surface.
+  // Never resize, navigate or detach the game to force a paint.
+  function watchCoveredFrames(desktop) {
+    let surfaces = [];
+    let scheduled = false;
+    let dirty = false;
+    let phase = false;
+    const changes = new MutationObserver(invalidate);
+
+    function invalidate() {
+      dirty = true;
+      if (!scheduled) {
+        scheduled = true;
+        requestAnimationFrame(paint);
+      }
+    }
+
+    function paint() {
+      if (!dirty) {
+        for (const surface of surfaces) surface.style.removeProperty('filter');
+        scheduled = false;
+        return;
+      }
+      dirty = false;
+      // Alternate two non-identity filters so successive moves invalidate
+      // the entire layer. Both round to the original 8-bit RGB values.
+      phase = !phase;
+      for (const surface of surfaces) {
+        surface.style.filter = phase ? 'brightness(1.001)' : 'brightness(1.0005)';
+      }
+      requestAnimationFrame(paint);
+    }
+
+    return (remote) => {
+      changes.disconnect();
+      for (const surface of surfaces) surface.style.removeProperty('filter');
+      surfaces = [];
+      for (const win of desktop.stack) {
+        // Watch only windows above a live game or external browser preview.
+        // The filter is on the content wrapper, outside the observed nodes.
+        if (surfaces.length) changes.observe(win, {attributeFilter: ['style', 'maximized']});
+        if (remote(win)) surfaces.push(win.shadowRoot.getElementById('content'));
+      }
+      if (surfaces.length) invalidate();
+    };
+  }
+
   function setupFrameSizing(desktop) {
     const browser = desktop.querySelector('fos-window[name="browser"]');
+    const watchFrames = watchCoveredFrames(desktop);
     const root = document.documentElement;
     let preview = false;
     let density;
@@ -84,10 +144,10 @@ const DesktopApps = (() => {
     let overlay = false;
     let measuring = false;
 
+    const remote = win => win === browser ? preview : win.matches('.game') && win.querySelector('iframe');
     function update() {
-      const visible = desktop.stack.some((win) =>
-        win === browser ? preview : win.matches('.game') && win.querySelector('iframe'),
-      );
+      watchFrames(remote);
+      const visible = desktop.stack.some(remote);
       const dpr = devicePixelRatio;
       if (visible && density !== dpr) {
         density = dpr;
@@ -140,7 +200,7 @@ const DesktopApps = (() => {
     const updateFrames = setupFrameSizing(desktop);
     const icons = desktop.querySelector('#gamesIcons');
     for (const [id, label, title, upload] of games) {
-      const icon = shortcut(id, label, id, true);
+      const icon = shortcut(id, label, id === 'invaderz' ? id : 'small/' + id + '.webp', true);
       icon.setAttribute('fixed', '');
       icons.append(icon);
 
@@ -223,15 +283,15 @@ const DesktopApps = (() => {
 
   // Only cache same-site UI files. No hidden windows, music or game sessions.
   function prepareWindows(desktop) {
-    if (!/^https?:$/.test(location.protocol) ||
-        !document.createElement('link').relList.supports('prefetch')) return;
+    if (!/^https?:$/.test(location.protocol)) return;
+    const hints = document.createElement('link').relList.supports('prefetch');
     const images = selector => [...desktop.querySelectorAll(selector)].map(img => img.src);
     const files = new Map([
       ['thispc', ['AV.htm', 'styles.css', 'script.js'].map(p => 'app/loadingAV/' + p)],
       ['browser', ['index.html', 'css/style.css', 'models/navigation.js', 'views/browser.js',
         'controllers/browser.js', 'img/google-logo.jpg'].map(p => 'app/browser/' + p)],
-      ['radio', ['index.html', 'css/main.css', 'js/Radio.js', 'js/main.js', 'js/playback.js',
-        ...['01', '02', '03', '05', '06', '07'].map(n => 'js/Animation' + n + '.js')
+      ['radio', ['index.html', 'css/main.css', 'radio-file/tracks.js', 'js/Radio.js', 'js/main.js', 'js/playback.js',
+        ...['01', '02', '03', '05', '06'].map(n => 'js/Animation' + n + '.js')
       ].map(p => 'app/radio/' + p)],
       ['art3d', [...albumScripts, catalogPath]],
       ['aboutme', images('.profile img')],
@@ -240,20 +300,50 @@ const DesktopApps = (() => {
     const allowed = () => !document.hidden && navigator.onLine && !navigator.connection?.saveData &&
       !['slow-2g', '2g', '3g'].includes(navigator.connection?.effectiveType);
 
-    function prepare(name) {
+    function prepare(name, openingFrame = false) {
       if (!allowed() || !files.has(name)) return;
       const paths = files.get(name);
       files.delete(name);
-      for (const path of new Set(paths)) {
+      // An opening iframe already requested its HTML. Let the browser
+      // discover the small CSS and scripts during that first round trip.
+      for (const path of new Set(openingFrame ? paths.slice(1) : paths)) {
         const link = document.createElement('link');
         link.rel = 'prefetch';
         link.href = path;
         if (new URL(link.href).origin !== location.origin) continue;
+        // WebKit may ignore prefetch. Use the same HTTP cache without mounting an iframe.
+        if (!hints) {
+          fetch(link.href, { priority: 'low' }).catch(() => {});
+          continue;
+        }
         link.onload = link.onerror = () => link.remove();
         document.head.append(link);
       }
     }
-    desktop.addEventListener('fos-open', event => files.delete(event.target.name));
+    // A visitor can start exploring before the idle timer fires. Warm the
+    // small icon sets first, then the larger application scripts. The active
+    // window owns its requests and never waits on this speculative work.
+    let scheduled = false;
+    function scheduleWarmup() {
+      if (scheduled || !allowed()) return;
+      scheduled = true;
+      const warm = () => {
+        prepare('thispc');
+        prepare('aboutme');
+        prepare('games');
+        prepare('radio');
+        prepare('browser');
+        prepare('art3d');
+      };
+      if (window.requestIdleCallback) requestIdleCallback(warm);
+      else setTimeout(warm, 0);
+    }
+    desktop.addEventListener('fos-open', event => {
+      const win = event.target;
+      if (win.dataset.src) prepare(win.name, true);
+      files.delete(win.name);
+      scheduleWarmup();
+    });
     let timer, hover;
     function anticipate(event) {
       if (event.pointerType !== 'mouse' || event.buttons || !files.size) return;
@@ -263,16 +353,15 @@ const DesktopApps = (() => {
       clearTimeout(timer);
       if (files.has(name)) timer = setTimeout(() => prepare(name), 100);
     }
+    // Start the selected shell on finger contact, before the tap opens it.
+    desktop.addEventListener('pointerdown', event => {
+      if (!event.isPrimary || event.pointerType === 'mouse') return;
+      const name = event.target.closest('fos-icon, fos-menu-item')?.getAttribute('href');
+      prepare(name);
+    }, { passive: true });
     // A stationary cursor over the first icon can fire pointerover during navigation.
     desktop.addEventListener('pointermove', anticipate, { passive: true });
-    // Let startup settle before using idle time. Opened apps already own their requests.
-    window.addEventListener('load', () => {
-      setTimeout(() => {
-        const warm = () => files.forEach((_, name) => prepare(name));
-        if (window.requestIdleCallback) requestIdleCallback(warm);
-        else warm();
-      }, 2500);
-    }, { once: true });
+    window.addEventListener('load', () => setTimeout(scheduleWarmup, 900), { once: true });
   }
 
   return { setupGames, setupFrame, loadAlbum, prepareWindows };

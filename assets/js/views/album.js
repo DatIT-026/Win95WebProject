@@ -65,9 +65,10 @@ function createAlbumView(album, viewer, model) {
     }
   }, { root: gallery, rootMargin: '160px 0px' });
 
-  function createTile({ file: name, thumb: preview }, index) {
+  function createTile({ file: name, thumb: preview, grid }, index) {
     const tile = document.createElement('button');
     tile.title = name;
+    if (model.isClip(index)) tile.dataset.clip = 'true';
     tile.classList.toggle('favorite', model.favorites.has(name));
     tile.setAttribute('aria-pressed', 'false');
     tile.setAttribute('aria-label', name);
@@ -76,12 +77,19 @@ function createAlbumView(album, viewer, model) {
     thumb.title = name;
     thumb.loading = 'lazy';
     thumb.decoding = 'async';
-    thumb.onerror = () => {
-      thumb.onerror = null;
-      thumb.src = model.original(index);
-    };
     const path = '3d/thumbs/' + encodeURIComponent(preview);
-    if (previews) {
+    thumb.onerror = () => {
+      if (thumb.src.startsWith('data:')) {
+        thumb.src = path;
+        return;
+      }
+      thumb.onerror = null;
+      if (model.isClip(index)) thumb.removeAttribute('src');
+      else thumb.src = model.original(index);
+    };
+    if (index < 12 && typeof grid === 'string' && grid.startsWith('UklGR')) {
+      thumb.src = 'data:image/webp;base64,' + grid;
+    } else if (previews) {
       thumb.dataset.src = path;
       previews.observe(thumb);
     } else thumb.src = path;
@@ -101,6 +109,10 @@ function createAlbumView(album, viewer, model) {
     const dimensions = model.dimensions(model.selected);
     if (dimensions) {
       size.textContent = dimensions.width + ' × ' + dimensions.height + ' pixels';
+      return;
+    }
+    if (model.isClip(model.selected)) {
+      size.textContent = 'Video clip';
       return;
     }
     size.textContent = 'Reading dimensions…';

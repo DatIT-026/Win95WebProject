@@ -1,5 +1,60 @@
 # Verification report
 
+## Version 1.8.2.5, second hotfix
+
+The follow-up Edge recording shows repeated title bar fragments in an exposed part of the game even with the desktop texture removed. The second fix changes window movement and requests a new composite of the remote surface.
+
+- The regression uses a still canvas with color and text in a nested cross-origin frame at 125% scale. It compares the exposed area before, during and after movement, then sends a click into the original document. It covers a maximized game under PC Care and a restored game under Radio.
+- A separate Chromium 158 check of the extracted ZIP compared exposed regions across all four game windows, Browser, paused Radio, My Album, the photo viewer and PC Care. The sampled regions matched their original pixels. The online embeds used controlled WebGL responses. This Linux environment could not reproduce the original Windows graphics artifact. Repeat the [manual Edge check](release.md#manual-acceptance) before closing the issue.
+- In the same six Next actions on each offline build, the original picker appeared in 79 of 196 animation frame samples. The updated build recorded zero picker appearances and zero missing canvases in 152 samples. Sampling counts depend on playback and rendering speed.
+- The HTTP and disk tests hold the next media response, compare the drawing buffer, then check automatic advance, a playlist choice and rapid changes. A separate check cancels a pending start and verifies that a late file cannot restart playback.
+- The archive check opened six apps without networking and verified all five tracks. Live third-party games still require connectivity.
+
+## Version 1.8.2.5 hotfix
+
+The Edge recording shows bright RGB bands above windows that cover part of Catch Me If You Can. Chromium 158 on Linux rendered the original texture over the test frame but did not reproduce the full intensity seen in the recording. The regression checks measure the pixels that the desktop adds to a controlled black frame. They run without a live game server.
+
+- Open CMIYC, then overlap About Me, PC Care and Games. Check the exposed region above the front window during and after a drag, change focus and close the windows individually. The black region must remain black.
+- Load Genius over CMIYC. Genius must retain the original RGB pattern. Minimize and restore CMIYC and confirm the same frame remains connected.
+- Open Radio and expand Playlist. Confirm the track selector is hidden and the drawing area keeps its width. Pause, resize and resume. Check that playback resumes at the saved position and that dragging back to zero while paused returns to the picker.
+
+For a device check, repeat the window sequence in Edge on Windows at 125% display scaling with the real CMIYC title screen. Bring each foreground window to the front without dragging, then drag each one. Look for colored rectangles in the exposed area and confirm that the game still accepts input.
+
+## Version 1.8.2.5
+
+The desktop regression suite ran with the local site, its disk equivalent and controlled responses for external embeds. Timing results and missed targets are reported separately in [performance](performance.md).
+
+| Area | Result |
+| --- | --- |
+| Logic | All 44 Node checks passed for the album and browser navigation. |
+| Desktop | 87 Chromium tests passed. Two groups of 43 covered the existing desktop and new Radio regressions. A separate case used a 120-entry test list. |
+| Screen sizes | Chromium 159, Firefox 153 and WebKit 26.5 each passed the 60-viewport layout sweep with 11 windows open. Each also passed playlist placement, keyboard focus, Browser touch controls and About Me with the album menus. |
+| Radio drawing | Checked waveform sample spacing while maximizing, restoring and toggling the list during playback. Checked the actual WebGL viewport and resolution uniform from 393 × 710 up to 3840 × 2160. A separate 1280 × 470 shader draw returned no WebGL error. |
+| Playlist | Checked a long list at 320 × 480 with 120 test entries pointing to one local song. The last entry could be selected by touch and remained visible after reopening the list. |
+| Profile | Verified the education dates, the YouTube destination and alignment at eight widths from 280 to 1366 CSS pixels. |
+| Offline archive | Verified all 109 runtime files, including the five local audio copies. Opened the six applications and played all five tracks with Chromium offline. The set of file paths matches the 1.8.2.0 archive. |
+
+The six drawing files, music catalog, recordings and album assets match commit `e8ded9b`. Browser emulation does not validate a physical iPhone, the production CDN or the availability of external websites and games.
+
+## Version 1.8.2.0
+
+| Area | Check |
+| --- | --- |
+| Application logic | 44 Node tests passed. The clip cases cover mixed-case extensions, search, favorites and encoded original paths. |
+| Desktop | 83 Chromium tests passed in two groups. The playlist layout and classic touch checks also passed in Firefox and WebKit. |
+| Radio | Tested local and HTTP playback, switching, stop, restart, progress, keyboard access, the current selection after rapid taps and the direct audio fallback. |
+| Maintenance tools | Used real browser storage handles with the folder picker substituted. Tested MP3 additions, same-name replacement, deletion, invalid input and an empty catalog. |
+| Mixed album | A separate temporary collection contained JPEG, PNG, WebP, MP4 and WebM. Both clips played over HTTP and from disk. Test media stays outside the release. |
+| Offline ZIP | Compared packaged files and playback copies with the checkout. Opened all six apps with networking disabled and played every included track. |
+
+See the [timing report](performance.md) for the performance budget, measurements and misses. Touch emulation cannot establish the behavior of every real iPhone or tablet. The native operating system folder picker and production hosting still require a manual check.
+
+## Previous mobile fixes following 939a304
+
+The input regression exercises profile text at eight widths and opens File, Edit, View and Help with both mouse and touch. It checks Properties, Find, List, Thumbnails and Help on Chromium, WebKit and Firefox. Physical iPhone validation remains outstanding. The album sync test checks that compact copies are tracked, repaired and cleaned up with their sources.
+
+The new timing limits are goals. See [the current measurements](performance.md) for the conditions where these limits were missed.
+
 ## Version 1.8.1.0
 
 The release candidate was tested against the public 1.8 source at `5b97ee8`. See [performance measurements](performance.md) for timings, environmental limits and reproduction steps.

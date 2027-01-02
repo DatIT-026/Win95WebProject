@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src blob:">
+  <title>Radio · Sync Music</title>
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; padding: 8vh 12px; background: teal; font: 14px/1.48 Arial, sans-serif; color: #101010 }
+    main, button { border: 2px solid; border-color: white #222 #222 white; background: silver }
+    main { margin: auto; max-width: 555px; padding: 3px; box-shadow: 4px 4px #0006 }
+    h1 { margin: 0; padding: 4px 7px; background: navy; color: white; font-size: 16px; display: flex; gap: 9px; align-items: center }
+    .icon { width: 20px; height: 15px; background: #fff5ae; border: 1px solid #202020; position: relative; margin-top: 2px }
+    .icon::before { content: ''; position: absolute; background: #f3d847; width: 9px; height: 3px; top: -4px; left: -1px; border: 1px solid #222; border-bottom: 0 }
+    .icon::after { content: ''; position: absolute; inset: 4px -1px -1px -1px; background: #ffe977; border: 1px solid #202020 }
+    section { padding: 0 15px 12px }
+    fieldset { min-width: 0; border: 2px groove #fafafa; margin: 14px 0; padding: 9px 12px }
+    legend { padding: 0 5px; font-weight: bold }
+    p { margin: 6px 0 }
+    button { cursor: pointer; padding: 5px 17px; font: inherit; color: black; border-color: white #222 #222 white }
+    button:active { border-color: #222 white white #222 }
+    button:focus-visible { outline: 1px dotted black; outline-offset: -5px }
+    button:disabled { color: #606060; text-shadow: 1px 1px white; cursor: progress }
+    #update { font-weight: bold; outline: 1px solid #111 }
+    #update:focus-visible { outline: 1px dotted black; outline-offset: -5px }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 15px 1px }
+    #location { overflow-wrap: anywhere; flex: 1; min-width: 72px }
+    output { display: block; background: white; white-space: pre-wrap; overflow-wrap: anywhere;
+      padding: 8px 10px; border: 2px inset white; min-height: 68px; max-height: 35vh; overflow: auto }
+    output[data-state=error] { color: #960d00 }
+    output[data-state=done]::first-line { color: #00561f; font-weight: bold }
+    progress { width: 100%; height: 16px; accent-color: navy }
+    code { font-weight: bold; font-size: 1em }
+    .note { font-size: 13px; margin: 10px 0 0 }
+    @media(max-width: 450px) { body { padding: 12px 7px } section { padding: 0 8px 10px } .row { gap: 9px } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1><span class="icon" aria-hidden="true"></span>Radio · Sync Music</h1>
+    <section>
+      <fieldset>
+        <legend>radio-file folder</legend>
+        <p><b>Add</b> or <b>delete</b> MP3 files directly in <code>app/radio/radio-file</code>.</p>
+        <p><b>Replace</b> a track using the same filename to keep its position.</p>
+        <p>Keep <code>tracks.js</code>. Sync updates the playlist and local playback copies and leaves your originals untouched.</p>
+      </fieldset>
+      <div class="row">
+        <button id="update" type="button">Sync Music</button>
+        <span id="location">Choose a folder when prompted.</span>
+        <button id="change" type="button" hidden>Change Folder</button>
+      </div>
+      <progress hidden id="progress" aria-label="Sync progress"></progress>
+      <output id="result" role="status" aria-live="polite">Ready. Select the radio-file folder that contains tracks.js.</output>
+      <p class="note">MP3 only · New tracks use the filename as their title · All processing stays on this device.</p>
+    </section>
+  </main>
+  <script>
+    'use strict';
+    const button = document.querySelector('#update');
+    const change = document.querySelector('#change');
+    const path = document.querySelector('#location');
+    const result = document.querySelector('#result');
+    const progress = document.querySelector('#progress');
+    const prefix = 'window.radioTracks = ';
+    const valid = /^[^/\\:\0]+\.mp3$/i;
+    const wrapperPrefix = "document.currentScript.audio = 'data:audio/mpeg;base64,";
+    const copyName = name => name.slice(0, -4) + '.js';
+    const asText = async handle => (await handle.getFile()).text();
+    let selected;
+
+    function report(message, state = '') {
+      result.dataset.state = state;
+      result.textContent = message;
+    }
+
+    async function scan(folder) {
+      const files = new Map();
+      const keys = new Set();
+      for await (const [name, handle] of folder.entries()) {
+        if (handle.kind !== 'file' || name.startsWith('._') || !valid.test(name)) continue;
+        const key = name.normalize('NFC').toLowerCase();
+        if (keys.has(key)) throw new Error('Duplicate filename on Windows — ' + name);
+        keys.add(key);
+        files.set(name, await handle.getFile());
+      }
+      return files;
+    }
+
+    async function duration(file) {
+      const audio = new Audio();
+      const url = URL.createObjectURL(file);
+      let timer;
+      try {
+        return await new Promise((resolve, reject) => {
+          const failed = () => reject(new Error('Cannot read this MP3 — ' + file.name));
+          timer = setTimeout(failed, 15000);
+          audio.onloadedmetadata = () => Number.isFinite(audio.duration) && audio.duration > 0
+            ? resolve(Math.round(audio.duration)) : failed();
+          audio.onerror = failed;
+          audio.preload = 'metadata';
+          audio.src = url;
+        });
+      } finally {
+        clearTimeout(timer);
+        audio.removeAttribute('src');
+        audio.load();
+        URL.revokeObjectURL(url);
+      }
+    }
+
+    async function write(handle, content) {
+      const stream = await handle.createWritable();
+      try {
+        await stream.write(content);
+        await stream.close();
+      } catch (error) {
+        await stream.abort().catch(() => {});
+        throw error;
+      }
+    }
+
+    async function wrapper(file) {
+      const reader = new FileReader();
+      return new Promise((resolve, reject) => {
+        reader.onload = () => resolve(wrapperPrefix + reader.result.split(',')[1] + "';\n");
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function sync(folder) {
+      const manifest = await folder.getFileHandle('tracks.js');
+      const before = await asText(manifest);
+      const old = before.startsWith(prefix) && JSON.parse(before.slice(prefix.length).trim().replace(/;$/, ''));
+      if (!Array.isArray(old) || old.some(t => typeof t?.file !== 'string' || !valid.test(t.file)) ||
+          new Set(old.map(t => t.file)).size !== old.length) throw new Error('Invalid tracks.js. Check the folder.');
+      selected = folder;
+      path.textContent = folder.name;
+      change.hidden = false;
+      const files = await scan(folder);
+      if (old.length && !files.size && !confirm('No MP3 files found. Clear the playlist?')) {
+        return report('Cancelled. The playlist is unchanged.');
+      }
+      const known = new Map(old.map(t => [t.file, t]));
+      const added = [...files.keys()].filter(name => !known.has(name))
+        .sort(new Intl.Collator('vi', {numeric: true}).compare);
+      const order = [...known.keys()].filter(name => files.has(name)).concat(added);
+      const removed = old.filter(t => !files.has(t.file));
+      const tracks = [];
+      let replaced = 0;
+      progress.hidden = false;
+      progress.max = Math.max(1, order.length);
+      progress.value = 0;
+      // Validate one file at a time before writing anything.
+      for (const name of order) {
+        report('Checking ' + name);
+        const file = files.get(name);
+        const track = known.get(name);
+        const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
+        const version = Array.from(new Uint8Array(digest, 0, 8), b => b.toString(16).padStart(2, '0')).join('');
+        if (track?.version === version) tracks.push(track);
+        else {
+          if (track) replaced++;
+          const stem = name.slice(0, -4);
+          tracks.push({file: name, name: track?.name || stem.replace(/_/g, ' '),
+            slug: track?.slug || 'track' + version, version, seconds: await duration(file)});
+        }
+        progress.value++;
+      }
+
+      const offline = await folder.getDirectoryHandle('offline', {create: true});
+      for (const track of tracks) {
+        const name = copyName(track.file);
+        const handle = await offline.getFileHandle(name, {create: true});
+        const copy = await handle.getFile();
+        if (copy.size && !(await copy.slice(0, wrapperPrefix.length).text()).startsWith(wrapperPrefix))
+          throw new Error('Move the unrelated file out of offline/ first — ' + name);
+        const file = files.get(track.file);
+        if (known.get(track.file)?.version === track.version &&
+            copy.size === wrapperPrefix.length + Math.ceil(file.size / 3) * 4 + 3) continue;
+        report('Preparing local playback for ' + track.name);
+        await write(handle, await wrapper(file));
+      }
+      const now = await scan(folder);
+      if (before !== await asText(manifest) || now.size !== files.size || order.some(name =>
+          now.get(name)?.lastModified !== files.get(name).lastModified || now.get(name).size !== files.get(name).size))
+        throw new Error('Files changed during sync. Wait for copying to finish and try again.');
+      const content = prefix + JSON.stringify(tracks, null, 2) + ';\n';
+      if (content !== before) await write(manifest, content);
+      if (await asText(manifest) !== content) throw new Error('Verify tracks.js and sync again.');
+      const keep = new Set(order.map(name => copyName(name).normalize().toLowerCase()));
+      for (const track of removed) {
+        const name = copyName(track.file);
+        if (keep.has(name.normalize().toLowerCase())) continue;
+        try {
+          const file = await (await offline.getFileHandle(name)).getFile();
+          if (await file.slice(0, wrapperPrefix.length).text() === wrapperPrefix) await offline.removeEntry(name);
+        } catch (error) { if (error.name !== 'NotFoundError') throw error; }
+      }
+      report('Sync complete · ' + tracks.length + ' tracks\nAdded ' + added.length +
+        '   ·   Removed ' + removed.length + '   ·   Replaced ' + replaced, 'done');
+    }
+
+    async function run(selectAgain) {
+      if (button.disabled) return;
+      button.disabled = change.disabled = true;
+      try {
+        const folder = selected && !selectAgain ? selected : await window.showDirectoryPicker({mode: 'readwrite'});
+        if (navigator.locks) {
+          await navigator.locks.request('win95-playlist-sync', {ifAvailable: true}, async lock => {
+            if (!lock) throw new Error('Another window is syncing the playlist. Try again later.');
+            await sync(folder);
+          });
+        } else await sync(folder);
+      } catch (error) {
+        const messages = {
+          AbortError: 'Folder selection cancelled.',
+          NotFoundError: 'Select the radio-file folder containing tracks.js and wait for copying to finish.',
+          NotAllowedError: 'Select the radio-file folder again and allow write access.',
+          SecurityError: 'Cannot write to this folder. Select a local copy of the project.'
+        };
+        report(messages[error.name] || 'Sync incomplete. ' + error.message, 'error');
+      } finally {
+        progress.hidden = true;
+        button.disabled = change.disabled = false;
+      }
+    }
+
+    button.onclick = () => run(false);
+    change.onclick = () => run(true);
+    if (!window.showDirectoryPicker || !window.crypto?.subtle) {
+      button.disabled = true;
+      report('Open this file in Chrome or Edge on your computer, directly from disk or via localhost.', 'error');
+    }
+  </script>
+</body>
+</html>
