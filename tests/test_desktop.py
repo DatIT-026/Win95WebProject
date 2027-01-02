@@ -854,6 +854,69 @@ class Desktop(unittest.TestCase):
         game.locator('#close').click()
         expect(mask).to_have_css('z-index', '9999')
 
+    def test_game_exposed_surface_after_drag(self):
+        # The recording shows blue title-bar fragments over a *still* game.
+        # A black-only test cannot detect missing parts of the original image.
+        page = self.page
+        session = self.context.new_cdp_session(page)
+        session.send('Emulation.setDeviceMetricsOverride', {
+            'mobile': False, 'width': 1536, 'height': 734, 'deviceScaleFactor': 1.25})
+        page.route('https://itch.io/**', lambda r: r.fulfill(content_type='text/html',
+            body='<style>body{margin:0}iframe{width:100%;height:100%;border:none}</style>'
+                 '<iframe src="https://game.test/still"></iframe>'))
+        page.route('https://game.test/still', lambda r: r.fulfill(content_type='text/html',
+            body="""<body style="margin:0;background:black"><canvas width="640" height="300"></canvas>
+            <script>
+              const ctx = document.querySelector('canvas').getContext('2d');
+              ctx.fillStyle = '#137faa';
+              ctx.fillRect(20,10,300,92);
+              ctx.fillStyle = '#fff';
+              ctx.font = 'bold 28px Arial';
+              ctx.fillText('STATIC FRAME',42,66);
+              window.hits = 0;
+              document.onclick = () => hits++;
+            </script>"""))
+        launcher = self.launch('games')
+        launcher.locator('fos-icon[href=cmiyc]').dblclick()
+        game = self.win('cmiyc')
+        game.locator('.game-placeholder button').click()
+        inner = game.frame_locator('iframe').frame_locator('iframe').locator('canvas')
+        expect(inner).to_be_visible()
+        frame = inner.element_handle()
+        mouse = page.mouse
+        for maximized, name in [(True, 'thispc'), (False, 'radio')]:
+            game.evaluate('w => {w.bringFront(); w.maximize(); w.fit(660, 20)}')
+            self.assertEqual(game.get_attribute('maximized') is not None, maximized)
+            box = inner.bounding_box()
+            x, y = int(box['x']), int(box['y'])
+            region = dict(x=x+32, y=y+16, width=460, height=94)
+            def sample():
+                return page.screenshot(clip=region)
+            baseline = sample()
+            launcher.evaluate('w => {w.open(); w.fit(300, 214)}')
+            front = self.launch(name)
+            front.evaluate('(w,[x,y]) => w.fit(x,y)', [x, y])
+            self.assertNotEqual(sample(), baseline)
+            game.evaluate("""w => {
+                window.repaints = 0;
+                new MutationObserver(() => repaints++).observe(
+                    w.shadowRoot.getElementById('content'), {attributeFilter:['style']});
+            }""")
+            mouse.move(x+105, y+12)
+            mouse.down()
+            mouse.move(x+162, y+168, steps=10)
+            self.assertEqual(sample(), baseline)
+            mouse.up()
+            self.assertEqual(sample(), baseline)
+            self.assertGreater(page.evaluate('repaints'), 1)
+            expect(front).to_have_css('transform', 'none')
+            expect(game.locator('#content')).to_have_css('filter', 'none')
+            front.locator('#close').click()
+            self.assertEqual(sample(), baseline)
+            mouse.click(x+62, y+56)
+            self.assertEqual(frame.evaluate('() => hits'), 1 if maximized else 2)
+            self.assertEqual(game.locator('iframe').count(), 1)
+
     def test_small_screen(self):
         self.page.set_viewport_size({'width': 360, 'height': 640})
         self.page.locator('fos-icon[href="browser"]').tap()

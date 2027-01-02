@@ -85,8 +85,57 @@ const DesktopApps = (() => {
     document.body.append(probe);
   }
 
+  // A still remote frame may not submit a new picture when a window above
+  // it moves. Give the compositor fresh damage for the exposed surface.
+  // Never resize, navigate or detach the game to force a paint.
+  function watchCoveredFrames(desktop) {
+    let surfaces = [];
+    let scheduled = false;
+    let dirty = false;
+    let phase = false;
+    const changes = new MutationObserver(invalidate);
+
+    function invalidate() {
+      dirty = true;
+      if (!scheduled) {
+        scheduled = true;
+        requestAnimationFrame(paint);
+      }
+    }
+
+    function paint() {
+      if (!dirty) {
+        for (const surface of surfaces) surface.style.removeProperty('filter');
+        scheduled = false;
+        return;
+      }
+      dirty = false;
+      // Alternate two non-identity filters so successive moves invalidate
+      // the entire layer. Both round to the original 8-bit RGB values.
+      phase = !phase;
+      for (const surface of surfaces) {
+        surface.style.filter = phase ? 'brightness(1.001)' : 'brightness(1.0005)';
+      }
+      requestAnimationFrame(paint);
+    }
+
+    return (remote) => {
+      changes.disconnect();
+      for (const surface of surfaces) surface.style.removeProperty('filter');
+      surfaces = [];
+      for (const win of desktop.stack) {
+        // Watch only windows above a live game or external browser preview.
+        // The filter is on the content wrapper, outside the observed nodes.
+        if (surfaces.length) changes.observe(win, {attributeFilter: ['style', 'maximized']});
+        if (remote(win)) surfaces.push(win.shadowRoot.getElementById('content'));
+      }
+      if (surfaces.length) invalidate();
+    };
+  }
+
   function setupFrameSizing(desktop) {
     const browser = desktop.querySelector('fos-window[name="browser"]');
+    const watchFrames = watchCoveredFrames(desktop);
     const root = document.documentElement;
     let preview = false;
     let density;
@@ -95,10 +144,10 @@ const DesktopApps = (() => {
     let overlay = false;
     let measuring = false;
 
+    const remote = win => win === browser ? preview : win.matches('.game') && win.querySelector('iframe');
     function update() {
-      const visible = desktop.stack.some((win) =>
-        win === browser ? preview : win.matches('.game') && win.querySelector('iframe'),
-      );
+      watchFrames(remote);
+      const visible = desktop.stack.some(remote);
       const dpr = devicePixelRatio;
       if (visible && density !== dpr) {
         density = dpr;

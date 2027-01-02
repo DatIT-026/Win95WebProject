@@ -170,6 +170,9 @@
         #content { min-width:0; min-height:0; flex:1; overflow:auto; position:relative; }
         /* Only embedded apps own their scroll area. Keep the title and grip outside it. */
         :host([data-src]) #content, :host(.game) #content { overflow:hidden; }
+        :host(.game) #content, :host([name="browser"]) #content {
+          contain:paint; isolation:isolate; background:var(--surface);
+        }
         :host(.game) #content { overscroll-behavior:var(--frame-overscroll, auto); }
         ::slotted(iframe) { position:absolute; inset:0; }
         #buttons { position:absolute; inset:0 0 0 auto; display:flex; }
@@ -313,12 +316,24 @@
         y = this.offsetTop;
       const w = this.offsetWidth,
         h = this.offsetHeight;
+      let position;
       trackPointer(event, (dx, dy) => {
         if (this.fixed || !this.isOpen) return;
-        if (!resize) return this.fit(x + dx, y + dy);
+        if (!resize) {
+          // Move one composited surface over the game. Commit the layout
+          // position only once, including on lost capture and cancellation.
+          if (!position) this.fit(x, y);
+          position = fitPosition(x + dx, y + dy, w, h, this.parentElement.area);
+          this.style.transform = `translate3d(${position.left - x}px,${position.top - y}px,0)`;
+          return;
+        }
         const size = fitSize(x, y, w + dx, h + dy, this.parentElement.area);
         this.style.width = size.width + 'px';
         this.style.height = size.height + 'px';
+      }, () => {
+        if (!position) return;
+        this.style.removeProperty('transform');
+        this.fit(position.left, position.top);
       });
     }
   }
