@@ -34,7 +34,7 @@ function init(){
 	
 	createUI();
 	addEvents();
-	update();
+	showPicker();
 }
 
 function createUI(){
@@ -53,9 +53,6 @@ function createUI(){
 		}
 		select.appendChild( opt );
 	}
-	select.addEventListener('change',function(){
-		radio.player.src = radio.playlist[this.value].src;
-	});
 	let btn = document.createElement('button');
 	btn.id = 'btnPlay';
 	btn.innerText = "Play";
@@ -108,19 +105,30 @@ function changeCanvas(ctx){
 }
 
 function showPicker(){
+	cancelAnimationFrame(u);
 	changeCanvas('pause');
+}
+
+// Keep the last painted frame during a seek, a track handoff or a pause.
+// A source change resets currentTime, so it cannot identify a user reset.
+function holdVisual(){
+	cancelAnimationFrame(u);
+	pause.style.display = 'none';
+	if (animation) canvas.parentElement.classList.add('frozen');
+}
+
+function resumeVisual(){
+	if (radio.player.paused || radio.player.readyState < 3) return;
+	cancelAnimationFrame(u);
+	if (!animation) selectAnimation();
+	changeCanvas(animation.context);
+	update();
 }
 
 function update(t = performance.now()){
 
 	if( radio.player.paused ){
-		// No frame copies or animation loop while paused.
-		if (animation && radio.player.currentTime > 0 && !radio.player.ended &&
-			!radio.player.error && pause.style.display === 'none') {
-			canvas.parentElement.classList.add('frozen');
-		} else {
-			showPicker();
-		}
+		holdVisual();
 		return;
 	}
 		
@@ -147,12 +155,10 @@ function update(t = performance.now()){
 function togglePlay(e){
 	e.preventDefault();
 	radio.togglePlay();
-	if (!radio.player.paused) {
-		if (!animation) selectAnimation();
-		changeCanvas(animation.context);
+	if (radio.player.paused) {
+		if (radio.player.currentTime > 0) holdVisual();
+		else showPicker();
 	}
-	cancelAnimationFrame(u);
-	update();
 }
 
 // CSS owns the space left by the controls. Resize the drawing buffers only
@@ -198,8 +204,11 @@ function resizeVisual(stage) {
 }
 
 function addEvents(){
-	canvas.addEventListener('click', togglePlay);
-	canvasgl.addEventListener('click', togglePlay);
+	radio.player.addEventListener('playing', resumeVisual);
+	// Use the same pending-play cancellation path as the toolbar.
+	const toggle = () => document.getElementById('toggle').click();
+	canvas.addEventListener('click', toggle);
+	canvasgl.addEventListener('click', toggle);
 }
 
 function getParameter() {

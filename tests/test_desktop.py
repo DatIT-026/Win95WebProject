@@ -9,7 +9,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from threading import Thread
+from threading import Event, Thread
 import unittest
 from urllib.parse import unquote, urlsplit
 
@@ -110,6 +110,9 @@ class Server(SimpleHTTPRequestHandler):
         self.remaining = None
         if path.suffix.lower() not in {'.mp3', '.webm', '.mp4'} or not path.is_file():
             return super().send_head()
+        gate = getattr(self.server, 'media_gate', None)
+        if gate and path.name == gate[0]:
+            gate[1].wait(10)
         size = path.stat().st_size
         match = re.fullmatch(r'bytes=(\d+)-(\d*)', self.headers.get('Range', ''))
         start = int(match[1]) if match else 0
@@ -1555,6 +1558,82 @@ class Desktop(unittest.TestCase):
             self.page.keyboard.press('Enter')
             self.rewind_paused(ui)
 
+    def test_radio_handoff_keeps_canvas(self):
+        for local in (False, True):
+            with self.subTest(local=local):
+                if local:
+                    self.page.goto((self.root / 'index.html').as_uri())
+                win = self.launch('radio')
+                frame = win.locator('iframe').element_handle().content_frame()
+                frame.locator('#btnPlay').click()
+                frame.wait_for_function("radio.player.currentTime > .2 && fin > 0")
+                frame.evaluate("""() => {
+                    window.flashes = 0;
+                    function sample(){
+                        if (pause.getClientRects().length ||
+                            ![canvas,canvasgl].some(el => el.getClientRects().length)) flashes++;
+                        requestAnimationFrame(sample);
+                    }
+                    sample();
+                }""")
+                if local:
+                    # Delay an offline copy before inserting the actual script.
+                    frame.evaluate("""() => {
+                        const head = document.head;
+                        head.append = script => {
+                            delete head.append;
+                            window.releaseCopy = () => head.append(script);
+                        };
+                    }""")
+                else:
+                    gate = Event()
+                    self.server.media_gate = ('Never_Gonna_Give_You_Up_Rick_Astley.mp3', gate)
+                    self.addCleanup(gate.set)
+                    self.addCleanup(delattr, self.server, 'media_gate')
+                frame.locator('#forward').click()
+                expect(frame.locator('#state')).to_have_text('Loading')
+                expect(frame.locator('#stage.frozen canvas:visible')).to_have_count(1)
+                frame.evaluate('window.heldImage = canvas.toDataURL(); true')
+                self.page.wait_for_timeout(220)
+                self.assertTrue(frame.evaluate('heldImage === canvas.toDataURL()'))
+                self.assertEqual(frame.evaluate('flashes'), 0)
+                if local:
+                    frame.evaluate('releaseCopy()')
+                else:
+                    gate.set()
+                frame.wait_for_function("radio.player.currentTime > .12 && playlist.value === '1'")
+                frame.evaluate('radio.player.currentTime = radio.player.duration - .1')
+                frame.wait_for_function("radio.player.currentTime > .12 && playlist.value === '2'")
+                frame.locator('#showQueue').click()
+                frame.locator('#songs button').last.click()
+                frame.locator('#hideQueue').click()
+                frame.evaluate('() => { forward.click(); forward.click(); prev.click(); }')
+                frame.wait_for_function("radio.player.currentTime > .12 && playlist.value === '0'")
+                expect(frame.locator('#stage.frozen')).to_have_count(0)
+                self.assertEqual(frame.evaluate('flashes'), 0)
+                win.locator('#close').click()
+
+    def test_radio_cancel_pending_switch(self):
+        self.page.goto((self.root / 'index.html').as_uri())
+        frame = self.launch('radio').locator('iframe').element_handle().content_frame()
+        frame.locator('#btnPlay').click()
+        frame.wait_for_function("radio.player.currentTime > .1")
+        frame.evaluate("""() => {
+            const head = document.head;
+            head.append = script => {
+                delete head.append;
+                window.releaseCopy = () => head.append(script);
+            };
+        }""")
+        frame.locator('#forward').click()
+        expect(frame.locator('#toggle')).to_have_attribute('aria-label', 'Pause')
+        frame.locator('canvas:visible').click()
+        frame.evaluate('releaseCopy()')
+        expect(frame.locator('#state')).to_have_text('Ready')
+        self.assertTrue(frame.evaluate('radio.player.paused && radio.player.currentTime === 0'))
+        frame.locator('#toggle').click()
+        frame.wait_for_function("radio.player.currentTime > .1 && playlist.value === '1'")
+
     def test_radio_pause_and_resume(self):
         win = self.launch('radio')
         ui = win.frame_locator('iframe')
@@ -1885,7 +1964,8 @@ class Desktop(unittest.TestCase):
               const queue = bounds('aside');
               const buttons = [...document.querySelectorAll('footer button, #hideQueue')];
               return {
-                singlePicker: bounds('#playlist').width === 0 && bounds('#stage').width === innerWidth,
+                singlePicker: bounds('#pause').width === 0 && bounds('#btnPlay').width === 0 &&
+                    bounds('#stage').width === innerWidth && document.querySelector('#pause').inert,
                 fit: document.body.scrollWidth <= innerWidth + 1 &&
                      document.body.scrollHeight <= innerHeight + 1 &&
                      Math.abs(bar.top - queue.bottom) < 1 && queue.left >= -1 && queue.height > 0,
@@ -1902,6 +1982,10 @@ class Desktop(unittest.TestCase):
         frame.locator('#hideQueue').click()
         expect(frame.locator('#queue')).to_be_hidden()
         expect(frame.locator('#playlist')).to_be_visible()
+        self.assertTrue(frame.evaluate('''() => [playlist,btnPlay].every(el => {
+            const box = el.getBoundingClientRect();
+            return Math.abs(box.left + box.width / 2 - innerWidth / 2) < 1;
+        })'''))
 
     def test_playlist_keyboard_and_size(self):
         win = self.launch('radio')

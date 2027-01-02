@@ -104,10 +104,8 @@ header::before {
 @media (hover: hover) {
   #songs button:not([aria-current]):hover { background: #e3e3e3; }
 }
-.expanded #playlist { display: none; }
-@media (min-width: 560px) {
-  .expanded #pause { padding-right: calc(var(--list-width) + 4px); }
-}
+/* Playlist replaces the entire centered picker. Transport stays available. */
+.expanded #pause { display: none !important; }
 @media (pointer: coarse) {
   body { --control: 42px; --button: 46px; --row: 44px; }
   #hideQueue { width: 38px; height: 34px; }
@@ -117,7 +115,6 @@ header::before {
 }
 @media (max-width: 559px) {
   body { --list-width: min(420px, 100% - 8px); }
-  .expanded #pause { visibility: hidden; }
   #transport { flex-wrap: wrap; }
   #seek { order: -1; flex: 0 0 100%; height: 30px; margin: 0; }
   #transport #showQueue { margin-left: auto; }

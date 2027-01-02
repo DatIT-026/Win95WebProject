@@ -42,7 +42,7 @@ window.addEventListener('load', () => {
     queue.hidden = !open;
     document.body.classList.toggle('expanded', open);
     get('showQueue').setAttribute('aria-expanded', String(open));
-    panel.inert = open && narrow.matches;
+    panel.inert = open;
     if (open) {
       current.scrollIntoView({block: 'nearest'});
       if (changed) current.focus({preventScroll: true});
@@ -100,8 +100,11 @@ window.addEventListener('load', () => {
     index = (index + count) % count;
     if (index !== playlist.selectedIndex) {
       playlist.selectedIndex = index;
-      playlist.dispatchEvent(new Event('change'));
-    } else if (!pending) active().currentTime = 0;
+      selectTrack(true);
+    } else {
+      if (!direct && (pending || audio.paused)) holdVisual();
+      if (!pending) active().currentTime = 0;
+    }
     if (pending) playWhenReady = true;
     else if (active().paused) button.click();
     refresh();
@@ -141,8 +144,10 @@ window.addEventListener('load', () => {
   get('forward').onclick = () => choose(playlist.selectedIndex + 1);
   get('restart').onclick = () => choose(playlist.selectedIndex);
   toggle.onclick = () => {
-    if (pending) playWhenReady = !playWhenReady;
-    else button.click();
+    if (pending) {
+      playWhenReady = !playWhenReady;
+      if (!playWhenReady) showPicker();
+    } else button.click();
     refresh();
   };
   // Preview the timestamp during a drag. One committed seek avoids a chain
@@ -190,6 +195,7 @@ window.addEventListener('load', () => {
   function playbackError(error) {
     if (error?.name === 'AbortError') return;
     active().pause();
+    if (!queue.hidden) get('hideQueue').click();
     showPicker();
     clearBusy();
     reset();
@@ -213,6 +219,7 @@ window.addEventListener('load', () => {
   // An element already routed through Web Audio cannot switch back to plain
   // file playback without risking silence. Use a separate player in this case.
   function useDirectPlayback() {
+    showPicker();
     direct = new Audio();
     direct.preload = 'none';
     direct.src = audio.src;
@@ -249,18 +256,18 @@ window.addEventListener('load', () => {
     document.head.append(script);
   }
 
-  // Keep the controls visible until the media clock actually starts.
+  // First play can be cancelled from the picker. A track change or a
+  // rebuffer keeps the last frame, with Pause available in the toolbar.
   const panel = document.getElementById('pause');
   function buffering() {
     if (audio.paused || audio.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) return;
-    panel.style.display = 'flex';
+    if (panel.style.display === 'none') return holdVisual();
     button.textContent = 'Cancel';
     button.setAttribute('aria-busy', 'true');
   }
   function clearBusy() {
     button.removeAttribute('aria-busy');
     button.textContent = 'Play';
-    if (!audio.paused && !direct) panel.style.display = 'none';
   }
   audio.addEventListener('play', buffering);
   audio.addEventListener('waiting', buffering);
@@ -272,14 +279,17 @@ window.addEventListener('load', () => {
   }
   // Do not fetch a track for frames closed immediately after opening.
   const warmup = setTimeout(primeTrack, 100);
-  playlist.addEventListener('change', () => {
+  function selectTrack(autoplay) {
     clearTimeout(warmup);
-    showPicker();
+    if (autoplay) holdVisual();
+    else showPicker();
     clearBusy();
+    audio.src = radio.playlist[playlist.selectedIndex].src;
     prepare();
     trackChanged();
-    primeTrack();
-  });
+    if (!autoplay) primeTrack();
+  }
+  playlist.addEventListener('change', () => selectTrack(false));
   prepare();
   trackChanged();
   audio.addEventListener('error', playbackError);
