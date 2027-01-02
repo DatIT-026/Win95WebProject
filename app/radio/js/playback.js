@@ -91,7 +91,7 @@ window.addEventListener('load', () => {
     current = songs.children[i];
     current.setAttribute('aria-current', 'true');
     if (!queue.hidden) current.scrollIntoView({block: 'nearest'});
-    get('track').textContent = get('track').title = (i + 1) + '. ' + radio.playlist[i].name;
+    get('track').textContent = get('track').title = radio.playlist[i].name;
     refresh();
   }
 
@@ -117,11 +117,9 @@ window.addEventListener('load', () => {
     const item = document.createElement('button');
     const name = document.createElement('span');
     const length = document.createElement('small');
-    const number = document.createElement('span');
-    number.textContent = index + 1;
     item.title = name.textContent = track.name;
     length.textContent = stamp(track.seconds);
-    item.append(number, name, length);
+    item.append(name, length);
     item.onclick = () => {
       if (narrow.matches) get('hideQueue').click();
       choose(index);

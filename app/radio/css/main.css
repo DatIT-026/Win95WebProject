@@ -93,13 +93,11 @@ header::before {
 #songs { overflow: auto; overscroll-behavior: contain; background: white; box-shadow: var(--sunken); padding: 3px; margin-top: 3px; }
 #songs button {
   width: 100%; min-height: var(--row); padding: 3px 6px 3px 2px; display: grid;
-  grid-template-columns: 2em minmax(0, 1fr) auto; gap: 7px;
+  grid-template-columns: minmax(0, 1fr) auto; gap: 7px;
   background: white; box-shadow: none; text-align: left; overflow-wrap: anywhere;
 }
-#songs span:first-child, #songs small { text-align: right; font: inherit; font-variant-numeric: tabular-nums; }
-#songs span:first-child { color: #555; }
+#songs small { text-align: right; font: inherit; font-variant-numeric: tabular-nums; }
 #songs button[aria-current=true] { background: navy; color: white; }
-#songs button[aria-current=true] span:first-child { color: white; }
 #songs button:focus-visible { outline-offset: -2px; }
 @media (hover: hover) {
   #songs button:not([aria-current]):hover { background: #e3e3e3; }
